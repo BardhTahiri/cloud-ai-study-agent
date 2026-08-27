@@ -46,21 +46,21 @@
     },
     "summary": {
       "items": { "type": "string" },
-      "maxItems": 8,
+      "maxItems": 12,
       "minItems": 1,
       "title": "Summary",
       "type": "array"
     },
     "quiz": {
       "items": { "$ref": "#/$defs/QuizQuestion" },
-      "maxItems": 8,
+      "maxItems": 15,
       "minItems": 1,
       "title": "Quiz",
       "type": "array"
     },
     "study_plan": {
       "items": { "$ref": "#/$defs/StudyPlanDay" },
-      "maxItems": 7,
+      "maxItems": 14,
       "minItems": 1,
       "title": "Study Plan",
       "type": "array"
