@@ -21,11 +21,22 @@ type TaskResultProps = {
   task: StudyTask | null;
 };
 
+type ResultTab = "overview" | "summary" | "quiz" | "study-plan";
+
+const RESULT_TABS: { id: ResultTab; label: string }[] = [
+  { id: "overview", label: "Overview" },
+  { id: "summary", label: "Summary" },
+  { id: "quiz", label: "Quiz" },
+  { id: "study-plan", label: "Study Plan" }
+];
+
 export function TaskResult({ task }: TaskResultProps) {
   const [selectedAnswers, setSelectedAnswers] = useState<Record<string, string>>({});
+  const [activeTab, setActiveTab] = useState<ResultTab>("overview");
 
   useEffect(() => {
     setSelectedAnswers({});
+    setActiveTab("overview");
   }, [task?.id]);
 
   if (!task) {
@@ -150,129 +161,166 @@ export function TaskResult({ task }: TaskResultProps) {
         </div>
       )}
 
-      <section className="section-block topics-section">
-        <div className="content-heading">
-          <span className="content-icon"><Target size={18} /></span>
-          <div>
-            <span className="eyebrow">Exam focus</span>
-            <h3>Important topics</h3>
-          </div>
-        </div>
-        <div className="topic-list">
-          {task.result.important_topics.map((topic) => (
-            <span key={topic} className="topic-pill">{topic}</span>
-          ))}
-        </div>
-      </section>
+      <div className="result-tabs" role="tablist" aria-label="Study package sections">
+        {RESULT_TABS.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === tab.id}
+            className={activeTab === tab.id ? "result-tab active" : "result-tab"}
+            onClick={() => setActiveTab(tab.id)}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
 
-      <section className="section-block">
-        <div className="content-heading">
-          <span className="content-icon"><Lightbulb size={18} /></span>
-          <div>
-            <span className="eyebrow">Core material</span>
-            <h3>Summary</h3>
+      {activeTab === "overview" && (
+        <section className="section-block topics-section" role="tabpanel">
+          <div className="content-heading">
+            <span className="content-icon"><Target size={18} /></span>
+            <div>
+              <span className="eyebrow">Exam focus</span>
+              <h3>Important topics</h3>
+            </div>
           </div>
-        </div>
-        <ol className="summary-list">
-          {task.result.summary.map((item, index) => (
-            <li key={`${index}-${item}`}>
-              <span className="summary-number">{String(index + 1).padStart(2, "0")}</span>
-              <p>{item}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      <section className="section-block">
-        <div className="content-heading split-heading">
-          <span className="content-icon"><CircleHelp size={18} /></span>
-          <div>
-            <span className="eyebrow">Knowledge check</span>
-            <h3>Practice quiz</h3>
+          <div className="topic-list">
+            {task.result.important_topics.map((topic) => (
+              <span key={topic} className="topic-pill">{topic}</span>
+            ))}
           </div>
-          <span className="section-count">{task.result.quiz.length} questions</span>
-        </div>
-        <div className="quiz-list">
-          {task.result.quiz.map((question, questionIndex) => {
-            const options = question.options?.length ? question.options : [question.answer];
-            const correctOption = question.correct_option ?? question.answer;
-            const selectedAnswer = selectedAnswers[question.question];
-            const isCorrect = selectedAnswer === correctOption;
+          <div className="overview-stats">
+            <div className="overview-stat">
+              <span className="overview-stat-value">{task.result.summary.length}</span>
+              <span className="overview-stat-label">Summary points</span>
+            </div>
+            <div className="overview-stat">
+              <span className="overview-stat-value">{task.result.quiz.length}</span>
+              <span className="overview-stat-label">Quiz questions</span>
+            </div>
+            <div className="overview-stat">
+              <span className="overview-stat-value">{task.result.study_plan.length}</span>
+              <span className="overview-stat-label">Plan days</span>
+            </div>
+          </div>
+        </section>
+      )}
 
-            return (
-              <article key={question.question} className="quiz-card">
-                <div className="quiz-question-heading">
-                  <span>{String(questionIndex + 1).padStart(2, "0")}</span>
-                  <div>
-                    <small>{question.topic}</small>
-                    <h4>{question.question}</h4>
+      {activeTab === "summary" && (
+        <section className="section-block" role="tabpanel">
+          <div className="content-heading">
+            <span className="content-icon"><Lightbulb size={18} /></span>
+            <div>
+              <span className="eyebrow">Core material</span>
+              <h3>Summary</h3>
+            </div>
+          </div>
+          <ol className="summary-list">
+            {task.result.summary.map((item, index) => (
+              <li key={`${index}-${item}`}>
+                <span className="summary-number">{String(index + 1).padStart(2, "0")}</span>
+                <p>{item}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
+      {activeTab === "quiz" && (
+        <section className="section-block" role="tabpanel">
+          <div className="content-heading split-heading">
+            <span className="content-icon"><CircleHelp size={18} /></span>
+            <div>
+              <span className="eyebrow">Knowledge check</span>
+              <h3>Practice quiz</h3>
+            </div>
+            <span className="section-count">{task.result.quiz.length} questions</span>
+          </div>
+          <div className="quiz-list">
+            {task.result.quiz.map((question, questionIndex) => {
+              const options = question.options?.length ? question.options : [question.answer];
+              const correctOption = question.correct_option ?? question.answer;
+              const selectedAnswer = selectedAnswers[question.question];
+              const isCorrect = selectedAnswer === correctOption;
+
+              return (
+                <article key={question.question} className="quiz-card">
+                  <div className="quiz-question-heading">
+                    <span>{String(questionIndex + 1).padStart(2, "0")}</span>
+                    <div>
+                      <small>{question.topic}</small>
+                      <h4>{question.question}</h4>
+                    </div>
                   </div>
-                </div>
-                <div className="quiz-options">
-                  {options.map((option, optionIndex) => {
-                    const isSelected = selectedAnswer === option;
-                    const isCorrectOption = Boolean(selectedAnswer) && option === correctOption;
-                    const optionClass = [
-                      "quiz-option",
-                      isSelected ? "selected" : "",
-                      isCorrectOption ? "correct" : "",
-                      isSelected && !isCorrect ? "wrong" : ""
-                    ].filter(Boolean).join(" ");
+                  <div className="quiz-options">
+                    {options.map((option, optionIndex) => {
+                      const isSelected = selectedAnswer === option;
+                      const isCorrectOption = Boolean(selectedAnswer) && option === correctOption;
+                      const optionClass = [
+                        "quiz-option",
+                        isSelected ? "selected" : "",
+                        isCorrectOption ? "correct" : "",
+                        isSelected && !isCorrect ? "wrong" : ""
+                      ].filter(Boolean).join(" ");
 
-                    return (
-                      <button
-                        key={option}
-                        className={optionClass}
-                        type="button"
-                        aria-pressed={isSelected}
-                        onClick={() => setSelectedAnswers((current) => ({ ...current, [question.question]: option }))}
-                      >
-                        <span className="option-letter">{String.fromCharCode(65 + optionIndex)}</span>
-                        <span className="option-copy">{option}</span>
-                        {isCorrectOption && <Check size={17} className="option-result-icon" aria-hidden="true" />}
-                        {isSelected && !isCorrect && <X size={17} className="option-result-icon" aria-hidden="true" />}
-                      </button>
-                    );
-                  })}
-                </div>
-                {selectedAnswer && (
-                  <div className={isCorrect ? "feedback correct-text" : "feedback wrong-text"} role="status">
-                    {isCorrect ? <CheckCircle2 size={17} /> : <AlertTriangle size={17} />}
-                    <span>{isCorrect ? "Correct. Nice work." : `Not quite. The correct answer is ${correctOption}.`}</span>
+                      return (
+                        <button
+                          key={option}
+                          className={optionClass}
+                          type="button"
+                          aria-pressed={isSelected}
+                          onClick={() => setSelectedAnswers((current) => ({ ...current, [question.question]: option }))}
+                        >
+                          <span className="option-letter">{String.fromCharCode(65 + optionIndex)}</span>
+                          <span className="option-copy">{option}</span>
+                          {isCorrectOption && <Check size={17} className="option-result-icon" aria-hidden="true" />}
+                          {isSelected && !isCorrect && <X size={17} className="option-result-icon" aria-hidden="true" />}
+                        </button>
+                      );
+                    })}
                   </div>
-                )}
+                  {selectedAnswer && (
+                    <div className={isCorrect ? "feedback correct-text" : "feedback wrong-text"} role="status">
+                      {isCorrect ? <CheckCircle2 size={17} /> : <AlertTriangle size={17} />}
+                      <span>{isCorrect ? "Correct. Nice work." : `Not quite. The correct answer is ${correctOption}.`}</span>
+                    </div>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {activeTab === "study-plan" && (
+        <section className="section-block" role="tabpanel">
+          <div className="content-heading split-heading">
+            <span className="content-icon"><ListChecks size={18} /></span>
+            <div>
+              <span className="eyebrow">Your schedule</span>
+              <h3>Study plan</h3>
+            </div>
+            <span className="section-count">{task.result.study_plan.length} days</span>
+          </div>
+          <div className="plan-grid">
+            {task.result.study_plan.map((day) => (
+              <article key={day.day} className="plan-card">
+                <div className="plan-card-heading">
+                  <span className="day-number">Day {String(day.day).padStart(2, "0")}</span>
+                  <Sparkles size={16} aria-hidden="true" />
+                </div>
+                <h4>{day.focus}</h4>
+                <ul>
+                  {day.tasks.map((item, index) => (
+                    <li key={`${index}-${item}`}><Check size={14} aria-hidden="true" /><span>{item}</span></li>
+                  ))}
+                </ul>
               </article>
-            );
-          })}
-        </div>
-      </section>
-
-      <section className="section-block">
-        <div className="content-heading split-heading">
-          <span className="content-icon"><ListChecks size={18} /></span>
-          <div>
-            <span className="eyebrow">Your schedule</span>
-            <h3>Study plan</h3>
+            ))}
           </div>
-          <span className="section-count">{task.result.study_plan.length} days</span>
-        </div>
-        <div className="plan-grid">
-          {task.result.study_plan.map((day) => (
-            <article key={day.day} className="plan-card">
-              <div className="plan-card-heading">
-                <span className="day-number">Day {String(day.day).padStart(2, "0")}</span>
-                <Sparkles size={16} aria-hidden="true" />
-              </div>
-              <h4>{day.focus}</h4>
-              <ul>
-                {day.tasks.map((item, index) => (
-                  <li key={`${index}-${item}`}><Check size={14} aria-hidden="true" /><span>{item}</span></li>
-                ))}
-              </ul>
-            </article>
-          ))}
-        </div>
-      </section>
+        </section>
+      )}
     </section>
   );
 }

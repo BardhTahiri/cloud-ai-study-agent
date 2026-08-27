@@ -38,9 +38,9 @@ class StudyPlanDay(BaseModel):
 class StudyPackage(BaseModel):
     title: str
     important_topics: list[str] = Field(min_length=1, max_length=10)
-    summary: list[str] = Field(min_length=1, max_length=8)
-    quiz: list[QuizQuestion] = Field(min_length=1, max_length=8)
-    study_plan: list[StudyPlanDay] = Field(min_length=1, max_length=7)
+    summary: list[str] = Field(min_length=1, max_length=12)
+    quiz: list[QuizQuestion] = Field(min_length=1, max_length=15)
+    study_plan: list[StudyPlanDay] = Field(min_length=1, max_length=14)
 
 
 class GenerationMetadata(BaseModel):

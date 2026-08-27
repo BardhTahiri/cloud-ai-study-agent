@@ -744,10 +744,74 @@ button:focus-visible {
   color: #a5acb9;
 }
 
+.result-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  border-bottom: 1px solid var(--border-soft);
+  padding-bottom: 2px;
+}
+
+.result-tab {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 7px 7px 0 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 650;
+  padding: 9px 14px;
+}
+
+.result-tab:hover:not(:disabled) {
+  background: var(--control);
+  color: var(--text-secondary);
+}
+
+.result-tab.active {
+  background: var(--primary-soft);
+  border-color: rgb(47 109 246 / 28%);
+  color: #8cb0ff;
+}
+
+.overview-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.overview-stat {
+  align-items: center;
+  background: var(--control);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  display: flex;
+  flex: 1 1 120px;
+  flex-direction: column;
+  gap: 2px;
+  padding: 14px 12px;
+}
+
+.overview-stat-value {
+  color: var(--text);
+  font-size: 1.5rem;
+  font-weight: 750;
+}
+
+.overview-stat-label {
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
 .section-block {
   border-top: 1px solid var(--border-soft);
   margin-top: 4px;
   padding: 26px 0 8px;
+}
+
+.section-block[role="tabpanel"] {
+  border-top: 0;
 }
 
 .content-heading {

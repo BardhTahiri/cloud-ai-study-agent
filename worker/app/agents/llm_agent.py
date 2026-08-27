@@ -18,10 +18,10 @@ from worker.app.processors.text_processor import extract_topics, normalize_text,
 SYSTEM_PROMPT = """You are a study-package agent. Use only the supplied academic material as the source of truth.
 Create an exam-focused package with:
 - 5 to 10 important topics
-- 3 to 8 concise summary points
-- 4 to 8 multiple-choice quiz questions, each with 3 or 4 plausible options
+- 3 to 12 concise summary points
+- 4 to 15 multiple-choice quiz questions, each with 3 or 4 plausible options
 - the correct option copied exactly into both answer and correct_option
-- a practical study plan of 3 to 7 days
+- a practical study plan of 3 to 14 days
 Follow the student's focus request when it is relevant. Do not include facts unsupported by the material.
 Return only one valid JSON object with these keys: title, important_topics, summary, quiz, and study_plan.
 Do not wrap the JSON in a Markdown code fence or include commentary outside the JSON object."""
