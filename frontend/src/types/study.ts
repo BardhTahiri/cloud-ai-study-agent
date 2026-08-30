@@ -5,6 +5,8 @@ export type Course = {
   created_at: string;
 };
 
+export type StudyProvider = "free" | "codex";
+
 export type QuizQuestion = {
   question: string;
   answer: string;
@@ -38,6 +40,10 @@ export type StudyTask = {
   title: string;
   course_id: string | null;
   prompt: string;
+  provider: StudyProvider | null;
+  summary_point_count: number;
+  quiz_question_count: number;
+  study_day_count: number;
   source_type: string;
   source_name: string | null;
   status: "pending" | "processing" | "completed" | "failed";
@@ -52,6 +58,10 @@ export type StudyTaskPayload = {
   title: string;
   course_id?: string;
   prompt: string;
+  provider: StudyProvider;
+  summary_point_count: number;
+  quiz_question_count: number;
+  study_day_count: number;
   material_text: string;
   source_type: "prompt" | "text" | "pdf";
   source_name?: string;

@@ -10,6 +10,7 @@ from worker.app.agents.llm_agent import (
     CodexAgentConfig,
     CodexSubscriptionStudyAgent,
     FreeCompatibleStudyAgent,
+    _messages,
     _compatible_response_format,
 )
 from worker.app.agents.study_agent import (
@@ -28,6 +29,9 @@ def test_generate_study_package_returns_core_outputs(monkeypatch):
         StudyInput(
             title="REST APIs",
             prompt="Focus on architecture and HTTP methods",
+            summary_point_count=7,
+            quiz_question_count=9,
+            study_day_count=10,
             material_text=(
                 "REST API is an architectural style for web services. "
                 "It uses HTTP methods such as GET, POST, PUT, and DELETE. "
@@ -41,6 +45,9 @@ def test_generate_study_package_returns_core_outputs(monkeypatch):
     assert output.summary
     assert output.quiz
     assert output.study_plan
+    assert len(output.summary) == 7
+    assert len(output.quiz) == 9
+    assert len(output.study_plan) == 10
     assert output.generation.tier == "offline"
 
 
@@ -66,6 +73,25 @@ def test_system_prompt_explicitly_requests_json():
     assert "json" in SYSTEM_PROMPT.lower()
 
 
+def test_generation_prompt_includes_exact_package_specifications():
+    messages = _messages(
+        StudyInput(
+            title="Custom Package",
+            prompt="Prioritize architecture.",
+            summary_point_count=12,
+            quiz_question_count=18,
+            study_day_count=14,
+            material_text="Architecture decisions affect scalability, reliability, and maintainability.",
+        ),
+        max_input_chars=12000,
+    )
+
+    user_prompt = messages[1]["content"]
+    assert "exactly 12 summary key points" in user_prompt
+    assert "exactly 18 quiz questions" in user_prompt
+    assert "exactly 14 study-plan days" in user_prompt
+
+
 def test_groq_uses_strict_json_schema():
     response_format = _compatible_response_format("https://api.groq.com/openai/v1")
     schema = response_format["json_schema"]["schema"]
@@ -83,6 +109,7 @@ def test_other_compatible_providers_use_json_object_mode():
 def test_free_agent_caps_material_but_codex_keeps_configured_limit():
     settings = AgentSettings(
         base_url="https://api.groq.com/openai/v1",
+        free_base_url="https://api.groq.com/openai/v1",
         free_model="free-model",
         codex_model="gpt-5.6-sol",
         free_api_key="free-key",
@@ -102,6 +129,75 @@ def test_free_agent_caps_material_but_codex_keeps_configured_limit():
     assert codex_agent.config.max_input_chars == 100000
     assert codex_agent.config.timeout_seconds == 300
     assert codex_agent.config.codex_home == "/codex-auth"
+
+
+def test_request_can_select_free_provider_while_codex_is_the_legacy_default(monkeypatch):
+    monkeypatch.setenv("LLM_BASE_URL", "codex://subscription")
+    monkeypatch.setenv("FREE_LLM_BASE_URL", "https://api.groq.com/openai/v1")
+    monkeypatch.setenv("FREE_LLM_MODEL", "selected-free-model")
+
+    package = StudyPackage(
+        title="Selected Free Agent",
+        important_topics=["Per-task selection"],
+        summary=["The task selects its provider without changing worker configuration."],
+        quiz=[
+            {
+                "question": "What chooses the model provider?",
+                "answer": "The study task",
+                "topic": "Per-task selection",
+                "options": ["The study task", "The stylesheet", "The database index"],
+                "correct_option": "The study task",
+            }
+        ],
+        study_plan=[{"day": 1, "focus": "Per-task selection", "tasks": ["Review provider routing."]}],
+    )
+    monkeypatch.setattr(FreeCompatibleStudyAgent, "generate", lambda self, study_input: package)
+
+    output = generate_study_package(
+        StudyInput(
+            title="Selected Free Agent",
+            prompt="Use the free provider.",
+            provider="free",
+            material_text="Each study task carries the selected model provider to the cloud worker.",
+        )
+    )
+
+    assert output.generation.tier == "free"
+    assert output.generation.model == "selected-free-model"
+
+
+def test_request_can_select_codex_while_free_is_the_legacy_default(monkeypatch):
+    monkeypatch.setenv("LLM_BASE_URL", "https://api.groq.com/openai/v1")
+    monkeypatch.setenv("CODEX_MODEL", "selected-codex-model")
+
+    package = StudyPackage(
+        title="Selected Codex Agent",
+        important_topics=["Per-task selection"],
+        summary=["Codex can be selected for an individual task."],
+        quiz=[
+            {
+                "question": "Which provider was selected?",
+                "answer": "Codex",
+                "topic": "Per-task selection",
+                "options": ["Codex", "CSS", "PostgreSQL"],
+                "correct_option": "Codex",
+            }
+        ],
+        study_plan=[{"day": 1, "focus": "Per-task selection", "tasks": ["Review Codex routing."]}],
+    )
+    monkeypatch.setattr(CodexSubscriptionStudyAgent, "generate", lambda self, study_input: package)
+
+    output = generate_study_package(
+        StudyInput(
+            title="Selected Codex Agent",
+            prompt="Use Codex.",
+            provider="codex",
+            material_text="Each study task can independently select the Codex subscription provider.",
+        )
+    )
+
+    assert output.generation.tier == "codex"
+    assert output.generation.model == "selected-codex-model"
 
 
 def test_codex_agent_uses_subscription_auth_and_strict_read_only_output(monkeypatch):
@@ -133,6 +229,7 @@ def test_codex_agent_uses_subscription_auth_and_strict_read_only_output(monkeypa
     monkeypatch.setenv("OPENAI_API_KEY", "must-not-be-forwarded")
     monkeypatch.setenv("CODEX_API_KEY", "must-not-be-forwarded")
     monkeypatch.setenv("LLM_API_KEY", "must-not-be-forwarded")
+    monkeypatch.setenv("FREE_LLM_API_KEY", "must-not-be-forwarded")
     monkeypatch.setenv("REDIS_URL", "must-not-be-forwarded")
 
     agent = CodexSubscriptionStudyAgent(
@@ -149,6 +246,9 @@ def test_codex_agent_uses_subscription_auth_and_strict_read_only_output(monkeypa
         StudyInput(
             title="Codex Study Package",
             prompt="Focus on structured output.",
+            summary_point_count=1,
+            quiz_question_count=1,
+            study_day_count=1,
             material_text="Structured outputs validate model responses against a supplied schema.",
         )
     )
@@ -159,10 +259,12 @@ def test_codex_agent_uses_subscription_auth_and_strict_read_only_output(monkeypa
     assert captured["command"][captured["command"].index("--sandbox") + 1] == "read-only"
     assert captured["command"][captured["command"].index("--model") + 1] == "gpt-5.6-sol"
     assert "Structured outputs validate" in captured["input"]
+    assert "exactly 1 summary key points" in captured["command"][-1]
     assert captured["env"]["CODEX_HOME"] == "/codex-auth"
     assert "OPENAI_API_KEY" not in captured["env"]
     assert "CODEX_API_KEY" not in captured["env"]
     assert "LLM_API_KEY" not in captured["env"]
+    assert "FREE_LLM_API_KEY" not in captured["env"]
     assert "REDIS_URL" not in captured["env"]
     assert captured["schema"]["additionalProperties"] is False
 

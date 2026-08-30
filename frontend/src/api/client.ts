@@ -1,4 +1,4 @@
-import type { Course, StudyTask, StudyTaskPayload } from "../types/study";
+import type { Course, StudyProvider, StudyTask, StudyTaskPayload } from "../types/study";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000/api";
 
@@ -60,12 +60,20 @@ export async function uploadStudyMaterial(payload: {
   file: File;
   title: string;
   prompt: string;
+  provider: StudyProvider;
+  summaryPointCount: number;
+  quizQuestionCount: number;
+  studyDayCount: number;
   courseId?: string;
 }): Promise<StudyTask> {
   const formData = new FormData();
   formData.append("file", payload.file);
   formData.append("title", payload.title);
   formData.append("prompt", payload.prompt);
+  formData.append("provider", payload.provider);
+  formData.append("summary_point_count", String(payload.summaryPointCount));
+  formData.append("quiz_question_count", String(payload.quizQuestionCount));
+  formData.append("study_day_count", String(payload.studyDayCount));
   if (payload.courseId) {
     formData.append("course_id", payload.courseId);
   }

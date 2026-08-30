@@ -27,8 +27,9 @@ AGENT_API_KEY=use-a-strong-secret
 AGENT_RESULT_EXPIRES_SECONDS=604800
 AGENT_PROVIDER_RETRY_DELAY_SECONDS=300
 AGENT_PROVIDER_MAX_RETRIES=288
-LLM_BASE_URL=
-LLM_API_KEY=
+FREE_LLM_BASE_URL=https://api.groq.com/openai/v1
+FREE_LLM_API_KEY=<Groq key>
+FREE_LLM_MODEL=openai/gpt-oss-20b
 FREE_LLM_MAX_INPUT_CHARS=12000
 CODEX_MODEL=gpt-5.6-sol
 CODEX_BIN=codex
@@ -37,7 +38,9 @@ CODEX_TIMEOUT_SECONDS=300
 LLM_FALLBACK_TO_OFFLINE=false
 ```
 
-An empty `LLM_BASE_URL` uses the deterministic generator. `codex://subscription` selects the ChatGPT-authenticated Codex CLI, while an HTTP OpenAI-compatible URL selects the free-compatible agent. Free-provider material is condensed to `FREE_LLM_MAX_INPUT_CHARS` before the request.
+Each `StudyInput` may select `free` or `codex`. The worker keeps both configurations available, so requests can use Groq or the ChatGPT-authenticated Codex CLI without restarting the Container App. `LLM_BASE_URL` remains a legacy default for clients that omit the provider. Free-provider material is condensed to `FREE_LLM_MAX_INPUT_CHARS` before the request.
+
+Tasks also carry exact package-size specifications: 1-20 summary points, 1-30 quiz questions, and 1-30 study days. Model responses that do not match the requested counts are rejected and follow the normal provider retry policy.
 
 With a provider selected and offline fallback disabled, temporary provider failures are rescheduled through Celery every five minutes for about 24 hours by default. A retry remains in the `processing` state, releases the worker between attempts, and survives local application shutdown because the queue runs in Azure. Completed results remain in Redis for the configured result-retention period.
 

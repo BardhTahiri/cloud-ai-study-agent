@@ -59,14 +59,42 @@ def init_db() -> None:
 
 def _ensure_study_task_columns() -> None:
     columns = {column["name"] for column in inspect(engine).get_columns("study_tasks")}
-    if "agent_job_id" in columns:
+    missing_agent_job_id = "agent_job_id" not in columns
+    missing_provider = "provider" not in columns
+    missing_summary_point_count = "summary_point_count" not in columns
+    missing_quiz_question_count = "quiz_question_count" not in columns
+    missing_study_day_count = "study_day_count" not in columns
+    if not any(
+        (
+            missing_agent_job_id,
+            missing_provider,
+            missing_summary_point_count,
+            missing_quiz_question_count,
+            missing_study_day_count,
+        )
+    ):
         return
 
     with engine.begin() as connection:
-        connection.execute(text("ALTER TABLE study_tasks ADD COLUMN agent_job_id VARCHAR(255)"))
-        connection.execute(
-            text("CREATE INDEX IF NOT EXISTS ix_study_tasks_agent_job_id ON study_tasks(agent_job_id)")
-        )
+        if missing_agent_job_id:
+            connection.execute(text("ALTER TABLE study_tasks ADD COLUMN agent_job_id VARCHAR(255)"))
+            connection.execute(
+                text("CREATE INDEX IF NOT EXISTS ix_study_tasks_agent_job_id ON study_tasks(agent_job_id)")
+            )
+        if missing_provider:
+            connection.execute(text("ALTER TABLE study_tasks ADD COLUMN provider VARCHAR(20)"))
+        if missing_summary_point_count:
+            connection.execute(
+                text("ALTER TABLE study_tasks ADD COLUMN summary_point_count INTEGER NOT NULL DEFAULT 5")
+            )
+        if missing_quiz_question_count:
+            connection.execute(
+                text("ALTER TABLE study_tasks ADD COLUMN quiz_question_count INTEGER NOT NULL DEFAULT 6")
+            )
+        if missing_study_day_count:
+            connection.execute(
+                text("ALTER TABLE study_tasks ADD COLUMN study_day_count INTEGER NOT NULL DEFAULT 5")
+            )
 
 
 def _seed_default_course(db: Session) -> None:

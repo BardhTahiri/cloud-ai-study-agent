@@ -63,6 +63,10 @@ def create_study_task(db: Session, payload: StudyTaskCreate) -> StudyTaskRecord:
         title=payload.title,
         course_id=payload.course_id,
         prompt=payload.prompt,
+        provider=payload.provider,
+        summary_point_count=payload.summary_point_count,
+        quiz_question_count=payload.quiz_question_count,
+        study_day_count=payload.study_day_count,
         source_type=payload.source_type,
         source_name=payload.source_name,
         material_text=payload.material_text,
@@ -87,6 +91,10 @@ def run_study_task(task_id: str) -> None:
         db.commit()
         title = task.title
         prompt = task.prompt
+        provider = task.provider
+        summary_point_count = task.summary_point_count
+        quiz_question_count = task.quiz_question_count
+        study_day_count = task.study_day_count
         material_text = task.material_text
 
     result: dict | None = None
@@ -96,6 +104,10 @@ def run_study_task(task_id: str) -> None:
             StudyInput(
                 title=title,
                 prompt=prompt,
+                provider=provider,
+                summary_point_count=summary_point_count,
+                quiz_question_count=quiz_question_count,
+                study_day_count=study_day_count,
                 material_text=material_text,
             )
         ).to_dict()
@@ -152,7 +164,15 @@ def _sync_active_cloud_tasks(db: Session, tasks: list[StudyTaskRecord]) -> None:
     for task in orphaned_tasks:
         try:
             task.agent_job_id = client.submit(
-                StudyInput(title=task.title, prompt=task.prompt, material_text=task.material_text)
+                StudyInput(
+                    title=task.title,
+                    prompt=task.prompt,
+                    provider=task.provider,
+                    summary_point_count=task.summary_point_count,
+                    quiz_question_count=task.quiz_question_count,
+                    study_day_count=task.study_day_count,
+                    material_text=task.material_text,
+                )
             )
             task.progress = 5
             task.updated_at = utc_now()

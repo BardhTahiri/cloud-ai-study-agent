@@ -9,6 +9,10 @@ from worker.app import api as agent_api
 STUDY_INPUT = {
     "title": "Cloud queues",
     "prompt": "Focus on background processing.",
+    "provider": "free",
+    "summary_point_count": 9,
+    "quiz_question_count": 12,
+    "study_day_count": 14,
     "material_text": (
         "A cloud queue lets an API submit work without performing generation in the request. "
         "A worker receives the queued material and generates a structured study package."
@@ -49,10 +53,16 @@ def test_agent_api_requires_configured_key(monkeypatch):
 
 def test_agent_api_submits_job_and_returns_result(monkeypatch):
     monkeypatch.setattr(agent_api.settings, "api_key", "test-secret")
+    submitted_payloads = []
+
+    def submit_job(payload):
+        submitted_payloads.append(payload)
+        return SimpleNamespace(id="cloud-job-1")
+
     monkeypatch.setattr(
         agent_api.process_study_package,
         "delay",
-        lambda payload: SimpleNamespace(id="cloud-job-1"),
+        submit_job,
     )
 
     with TestClient(agent_api.app) as client:
@@ -64,6 +74,10 @@ def test_agent_api_submits_job_and_returns_result(monkeypatch):
 
         assert accepted.status_code == 202
         assert accepted.json() == {"job_id": "cloud-job-1", "status": "pending", "progress": 0}
+        assert submitted_payloads[0]["provider"] == "free"
+        assert submitted_payloads[0]["summary_point_count"] == 9
+        assert submitted_payloads[0]["quiz_question_count"] == 12
+        assert submitted_payloads[0]["study_day_count"] == 14
 
         fake_result = SimpleNamespace(state=states.SUCCESS, info=STUDY_OUTPUT, result=STUDY_OUTPUT)
         monkeypatch.setattr(agent_api.celery_app, "AsyncResult", lambda job_id: fake_result)

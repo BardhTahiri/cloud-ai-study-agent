@@ -142,6 +142,10 @@ def test_cloud_mode_submits_material_and_saves_remote_result(monkeypatch):
             json={
                 "title": "Cloud Worker",
                 "prompt": "Focus on remote execution.",
+                "provider": "free",
+                "summary_point_count": 9,
+                "quiz_question_count": 12,
+                "study_day_count": 14,
                 "material_text": (
                     "The local application sends study material to a cloud agent API. "
                     "A background worker generates the package and returns it later."
@@ -155,17 +159,44 @@ def test_cloud_mode_submits_material_and_saves_remote_result(monkeypatch):
         assert created["status"] == "pending"
         assert created["progress"] == 5
         assert submitted_inputs[0].title == "Cloud Worker"
+        assert submitted_inputs[0].provider == "free"
+        assert submitted_inputs[0].summary_point_count == 9
+        assert submitted_inputs[0].quiz_question_count == 12
+        assert submitted_inputs[0].study_day_count == 14
         assert "cloud agent API" in submitted_inputs[0].material_text
 
         task_response = client.get(f"/api/study-tasks/{created['id']}")
         assert task_response.status_code == 200
         completed = task_response.json()
         assert completed["status"] == "completed"
+        assert completed["provider"] == "free"
+        assert completed["summary_point_count"] == 9
+        assert completed["quiz_question_count"] == 12
+        assert completed["study_day_count"] == 14
         assert completed["result"] == generated_result
 
 
+def test_rejects_package_sizes_above_supported_limits():
+    with TestClient(app) as client:
+        response = client.post(
+            "/api/study-tasks",
+            json={
+                "title": "Oversized Package",
+                "prompt": "Create too many questions.",
+                "quiz_question_count": 31,
+                "material_text": (
+                    "A bounded package size protects the worker from accidental oversized responses. "
+                    "Students can still request substantially larger quizzes than the original limit."
+                ),
+                "source_type": "text",
+            },
+        )
+
+    assert response.status_code == 422
+
+
 def test_cloud_mode_recovers_pending_task_without_job_id(monkeypatch):
-    submitted_ids = []
+    submitted_inputs = []
     generated_result = {
         "title": "Recovered Cloud Task",
         "important_topics": ["Recovery"],
@@ -190,7 +221,7 @@ def test_cloud_mode_recovers_pending_task_without_job_id(monkeypatch):
 
     class FakeCloudAgentClient:
         def submit(self, study_input):
-            submitted_ids.append(study_input.title)
+            submitted_inputs.append(study_input)
             return "recovered-job-123"
 
         def get_job(self, job_id):
@@ -212,6 +243,9 @@ def test_cloud_mode_recovers_pending_task_without_job_id(monkeypatch):
             StudyTaskCreate(
                 title="Recovered Cloud Task",
                 prompt="Focus on recovery.",
+                summary_point_count=8,
+                quiz_question_count=11,
+                study_day_count=13,
                 material_text=(
                     "A task can remain pending if a process stops before its cloud job ID is stored. "
                     "The backend should recover that task instead of polling it forever."
@@ -229,4 +263,7 @@ def test_cloud_mode_recovers_pending_task_without_job_id(monkeypatch):
     assert recovered["status"] == "completed"
     assert recovered["progress"] == 100
     assert recovered["result"] == generated_result
-    assert submitted_ids == ["Recovered Cloud Task"]
+    assert submitted_inputs[0].title == "Recovered Cloud Task"
+    assert submitted_inputs[0].summary_point_count == 8
+    assert submitted_inputs[0].quiz_question_count == 11
+    assert submitted_inputs[0].study_day_count == 13

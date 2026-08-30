@@ -108,20 +108,14 @@ In this profile, the backend submits a remote-style job to the local `agent-api`
 
 ## Select The Study Agent
 
-The implementation is selected from `LLM_BASE_URL`. The other model settings can remain configured while you switch the URL.
-
-Offline generator, with no API cost or model server:
-
-```env
-LLM_BASE_URL=
-```
+New study tasks select `Groq Free` or `Codex Subscription` in the UI. Both providers remain configured at the same time, and the selected value travels with that task to the cloud worker.
 
 Free/local OpenAI-compatible model, such as Ollama running on the Docker host:
 
 ```env
-LLM_BASE_URL=http://host.docker.internal:11434/v1
+FREE_LLM_BASE_URL=http://host.docker.internal:11434/v1
 FREE_LLM_MODEL=qwen3:8b
-LLM_API_KEY=
+FREE_LLM_API_KEY=
 FREE_LLM_MAX_INPUT_CHARS=12000
 ```
 
@@ -130,11 +124,12 @@ For an OpenAI-compatible cloud endpoint, use that provider's `/v1` URL, free mod
 ChatGPT subscription through Codex:
 
 ```env
-LLM_BASE_URL=codex://subscription
 CODEX_MODEL=gpt-5.6-sol
 CODEX_TIMEOUT_SECONDS=300
 LLM_MAX_INPUT_CHARS=100000
 ```
+
+`LLM_BASE_URL` and `LLM_API_KEY` remain supported as a legacy default for old clients that omit the provider field. An empty legacy URL uses the offline deterministic generator.
 
 Codex is not exposed as an HTTP API like Groq. The worker image runs the official Codex CLI in read-only, ephemeral mode and validates its final response against the same strict JSON Schema used by Groq. It removes API-key variables before starting Codex, so this mode must use the ChatGPT login cached under `CODEX_HOME` and consumes the account's Codex allowance.
 
@@ -155,6 +150,7 @@ Configured providers do not silently fall back to offline output. In cloud mode,
 - create/select a course
 - paste academic material or upload a PDF/text file
 - submit a prompt
+- choose the number of summary points, quiz questions, and study days
 - generate important topics
 - generate a summary
 - generate quiz questions

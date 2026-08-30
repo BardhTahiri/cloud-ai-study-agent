@@ -11,10 +11,16 @@ def generate_deterministic_package(study_input: StudyInput) -> StudyPackage:
     if len(material) < 30:
         raise ValueError("Material is too short to generate a study package.")
 
-    topics = extract_topics(f"{study_input.prompt} {material}", limit=8)
-    summary = select_key_sentences(material, topics, study_input.prompt, limit=5)
-    quiz = _generate_quiz(topics, summary)
-    study_plan = _generate_study_plan(topics, summary)
+    topics = extract_topics(f"{study_input.prompt} {material}", limit=10)
+    selected_summary = select_key_sentences(
+        material,
+        topics,
+        study_input.prompt,
+        limit=study_input.summary_point_count,
+    )
+    summary = _resize_summary(selected_summary, topics, material, study_input.summary_point_count)
+    quiz = _generate_quiz(topics, summary, study_input.quiz_question_count)
+    study_plan = _generate_study_plan(topics, summary, study_input.study_day_count)
 
     return StudyPackage(
         title=study_input.title,
@@ -25,11 +31,17 @@ def generate_deterministic_package(study_input: StudyInput) -> StudyPackage:
     )
 
 
-def _generate_quiz(topics: list[str], summary: list[str]) -> list[QuizQuestion]:
+def _generate_quiz(
+    topics: list[str],
+    summary: list[str],
+    question_count: int,
+) -> list[QuizQuestion]:
     questions: list[QuizQuestion] = []
     fallback_answer = summary[0] if summary else "Review the uploaded material and explain the topic in your own words."
+    quiz_topics = topics or ["Main Idea"]
 
-    for index, topic in enumerate(topics[:6], start=1):
+    for index in range(1, question_count + 1):
+        topic = quiz_topics[(index - 1) % len(quiz_topics)]
         answer = _find_sentence_for_topic(topic, summary) or fallback_answer
         options = _build_quiz_options(topic, answer, index)
         questions.append(
@@ -42,30 +54,25 @@ def _generate_quiz(topics: list[str], summary: list[str]) -> list[QuizQuestion]:
             )
         )
 
-    if not questions:
-        questions.append(
-            QuizQuestion(
-                question="1. What is the main idea of this material?",
-                answer=fallback_answer,
-                topic="Main Idea",
-                options=_build_quiz_options("Main Idea", fallback_answer, 1),
-                correct_option=fallback_answer,
-            )
-        )
-
     return questions
 
 
-def _generate_study_plan(topics: list[str], summary: list[str]) -> list[StudyPlanDay]:
+def _generate_study_plan(
+    topics: list[str],
+    summary: list[str],
+    day_count: int,
+) -> list[StudyPlanDay]:
     if not topics:
         topics = ["Main Idea", "Key Concepts", "Review"]
 
-    day_count = min(max(ceil(len(topics) / 2), 3), 5)
-    chunk_size = ceil(len(topics) / day_count)
+    chunk_size = ceil(len(topics) / day_count) if day_count <= len(topics) else 1
     days: list[StudyPlanDay] = []
 
     for day in range(day_count):
-        day_topics = topics[day * chunk_size : (day + 1) * chunk_size] or topics[-1:]
+        if day_count <= len(topics):
+            day_topics = topics[day * chunk_size : (day + 1) * chunk_size] or topics[-1:]
+        else:
+            day_topics = [topics[day % len(topics)]]
         focus = ", ".join(day_topics)
         days.append(
             StudyPlanDay(
@@ -81,6 +88,22 @@ def _generate_study_plan(topics: list[str], summary: list[str]) -> list[StudyPla
         )
 
     return days
+
+
+def _resize_summary(
+    summary: list[str],
+    topics: list[str],
+    material: str,
+    point_count: int,
+) -> list[str]:
+    base_points = summary or [material]
+    resized = base_points[:point_count]
+    while len(resized) < point_count:
+        index = len(resized)
+        topic = topics[index % len(topics)] if topics else "Key concept"
+        source_point = base_points[index % len(base_points)]
+        resized.append(f"{topic}: {source_point}")
+    return resized
 
 
 def _find_sentence_for_topic(topic: str, sentences: list[str]) -> str | None:

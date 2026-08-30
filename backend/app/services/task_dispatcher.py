@@ -26,7 +26,15 @@ def dispatch_study_task(task: StudyTaskRecord, background_tasks: BackgroundTasks
 
     try:
         job_id = build_cloud_agent_client().submit(
-            StudyInput(title=task.title, prompt=task.prompt, material_text=task.material_text)
+            StudyInput(
+                title=task.title,
+                prompt=task.prompt,
+                provider=task.provider,
+                summary_point_count=task.summary_point_count,
+                quiz_question_count=task.quiz_question_count,
+                study_day_count=task.study_day_count,
+                material_text=task.material_text,
+            )
         )
         task.agent_job_id = job_id
         task.status = TaskStatus.pending.value

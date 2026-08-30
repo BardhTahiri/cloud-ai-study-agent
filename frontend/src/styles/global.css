@@ -318,6 +318,127 @@ button:disabled {
   gap: 7px;
 }
 
+.provider-switch {
+  background: #252931;
+  border: 1px solid var(--border-soft);
+  border-radius: 7px;
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 5px;
+}
+
+.provider-option {
+  align-items: center;
+  background: transparent;
+  border-color: transparent;
+  display: grid;
+  gap: 8px;
+  grid-template-columns: 30px minmax(0, 1fr);
+  min-height: 52px;
+  padding: 7px 8px;
+  text-align: left;
+}
+
+.provider-option:hover:not(:disabled) {
+  border-color: var(--border);
+}
+
+.provider-option.active {
+  background: var(--primary-soft);
+  border-color: #315dbf;
+  color: var(--text);
+}
+
+.provider-icon {
+  align-items: center;
+  background: var(--control);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: #8badf7;
+  display: inline-flex;
+  height: 30px;
+  justify-content: center;
+  width: 30px;
+}
+
+.provider-option.active .provider-icon {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #ffffff;
+}
+
+.provider-option strong,
+.provider-option small {
+  display: block;
+  line-height: 1.3;
+}
+
+.provider-option strong {
+  color: var(--text-secondary);
+  font-size: 0.73rem;
+}
+
+.provider-option small {
+  color: var(--muted);
+  font-size: 0.64rem;
+  font-weight: 550;
+  margin-top: 2px;
+}
+
+.specification-fieldset {
+  border: 0;
+  margin: 0;
+  min-width: 0;
+  padding: 0;
+}
+
+.specification-fieldset legend {
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  font-weight: 650;
+  margin-bottom: 7px;
+  padding: 0;
+}
+
+.specification-grid {
+  display: grid;
+  gap: 7px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.specification-grid label {
+  background: #252931;
+  border: 1px solid var(--border-soft);
+  border-radius: 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 8px;
+}
+
+.specification-grid label:focus-within {
+  background: var(--primary-soft);
+  border-color: #315dbf;
+}
+
+.specification-grid span {
+  color: var(--muted);
+  font-size: 0.65rem;
+  white-space: nowrap;
+}
+
+.specification-grid input {
+  min-height: 36px;
+  padding: 6px 8px;
+}
+
+.specification-fieldset > .field-hint {
+  display: block;
+  margin-top: 7px;
+}
+
 .inline-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -742,6 +863,87 @@ button:focus-visible {
 
 .generation-meta .generation-tier.offline {
   color: #a5acb9;
+}
+
+.result-tabs {
+  border-bottom: 1px solid var(--border-soft);
+  margin-top: 22px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.result-tabs [role="tablist"] {
+  display: flex;
+  gap: 4px;
+  min-width: max-content;
+}
+
+.result-tab {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 6px 6px 0 0;
+  color: var(--muted);
+  display: inline-flex;
+  font-size: 0.76rem;
+  gap: 7px;
+  margin-bottom: -1px;
+  padding: 10px 13px;
+}
+
+.result-tab:hover:not(:disabled) {
+  background: #282c34;
+  border-color: transparent;
+  color: var(--text-secondary);
+}
+
+.result-tab.active {
+  background: var(--primary-soft);
+  border-bottom-color: var(--primary);
+  color: #9bb9ff;
+}
+
+.tab-section,
+.overview-section {
+  border-top: 0;
+  margin-top: 0;
+  padding-top: 24px;
+}
+
+.package-overview {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-bottom: 28px;
+}
+
+.package-overview > div {
+  align-items: center;
+  background: #252931;
+  border: 1px solid var(--border-soft);
+  border-radius: 7px;
+  color: #779df1;
+  display: flex;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px;
+}
+
+.package-overview span {
+  color: var(--muted);
+  font-size: 0.72rem;
+  line-height: 1.3;
+}
+
+.package-overview strong {
+  color: var(--text);
+  display: block;
+  font-size: 1rem;
+}
+
+.overview-heading {
+  margin-top: 0;
 }
 
 .section-block {
@@ -1377,6 +1579,10 @@ button:focus-visible {
     grid-template-columns: 1fr;
   }
 
+  .package-overview {
+    grid-template-columns: 1fr;
+  }
+
   .split-heading {
     grid-template-columns: 36px minmax(0, 1fr);
   }
@@ -1402,6 +1608,14 @@ button:focus-visible {
   }
 
   .inline-row {
+    grid-template-columns: 1fr;
+  }
+
+  .provider-switch {
+    grid-template-columns: 1fr;
+  }
+
+  .specification-grid {
     grid-template-columns: 1fr;
   }
 

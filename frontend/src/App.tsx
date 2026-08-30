@@ -3,6 +3,7 @@ import {
   Activity,
   AlertCircle,
   BookOpenCheck,
+  Bot,
   CheckCircle2,
   Cloud,
   FileText,
@@ -11,6 +12,7 @@ import {
   Sparkles,
   Trash2,
   UploadCloud,
+  Zap,
   X
 } from "lucide-react";
 
@@ -24,7 +26,7 @@ import {
   uploadStudyMaterial
 } from "./api/client";
 import { TaskResult } from "./components/TaskResult";
-import type { Course, StudyTask } from "./types/study";
+import type { Course, StudyProvider, StudyTask } from "./types/study";
 
 const sampleMaterial =
   "Cloud computing provides on-demand access to shared computing resources such as servers, storage, databases, networking, and software. It allows applications to scale based on demand and reduces the need for local infrastructure. A cloud-based AI study agent can process academic materials in the background, store task progress, and generate summaries, quizzes, and study plans even when the user closes the browser. Important concepts include cloud storage, background workers, queues, databases, monitoring, and AI-generated learning support.";
@@ -46,6 +48,10 @@ function App() {
   const [newCourseName, setNewCourseName] = useState("");
   const [title, setTitle] = useState("Cloud Computing Study Package");
   const [prompt, setPrompt] = useState("Focus on the most important concepts for exam preparation.");
+  const [provider, setProvider] = useState<StudyProvider>("free");
+  const [summaryPointCount, setSummaryPointCount] = useState(5);
+  const [quizQuestionCount, setQuizQuestionCount] = useState(6);
+  const [studyDayCount, setStudyDayCount] = useState(5);
   const [materialText, setMaterialText] = useState(sampleMaterial);
   const [file, setFile] = useState<File | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -118,10 +124,23 @@ function App() {
 
     try {
       const createdTask = file
-        ? await uploadStudyMaterial({ file, title, prompt, courseId: courseId || undefined })
+        ? await uploadStudyMaterial({
+            file,
+            title,
+            prompt,
+            provider,
+            summaryPointCount,
+            quizQuestionCount,
+            studyDayCount,
+            courseId: courseId || undefined
+          })
         : await createStudyTask({
             title,
             prompt,
+            provider,
+            summary_point_count: summaryPointCount,
+            quiz_question_count: quizQuestionCount,
+            study_day_count: studyDayCount,
             course_id: courseId || undefined,
             material_text: materialText,
             source_type: "text"
@@ -257,14 +276,83 @@ function App() {
               </div>
 
               <div className="field-group">
+                <span className="input-label" id="provider-label">AI provider</span>
+                <div className="provider-switch" role="radiogroup" aria-labelledby="provider-label">
+                  <button
+                    className={provider === "free" ? "provider-option active" : "provider-option"}
+                    type="button"
+                    role="radio"
+                    aria-checked={provider === "free"}
+                    disabled={isSubmitting}
+                    onClick={() => setProvider("free")}
+                  >
+                    <span className="provider-icon"><Zap size={16} aria-hidden="true" /></span>
+                    <span><strong>Groq Free</strong><small>Fast, quota limited</small></span>
+                  </button>
+                  <button
+                    className={provider === "codex" ? "provider-option active" : "provider-option"}
+                    type="button"
+                    role="radio"
+                    aria-checked={provider === "codex"}
+                    disabled={isSubmitting}
+                    onClick={() => setProvider("codex")}
+                  >
+                    <span className="provider-icon"><Bot size={16} aria-hidden="true" /></span>
+                    <span><strong>Codex Subscription</strong><small>Higher detail, slower</small></span>
+                  </button>
+                </div>
+                <span className="field-hint">Applied only to this study package.</span>
+              </div>
+
+              <div className="field-group">
                 <label htmlFor="title">Study package title</label>
                 <input id="title" value={title} onChange={(event) => setTitle(event.target.value)} required />
               </div>
 
               <div className="field-group">
-                <label htmlFor="prompt">Learning goal</label>
+                <label htmlFor="prompt">Learning goal / specifications</label>
                 <textarea id="prompt" value={prompt} onChange={(event) => setPrompt(event.target.value)} rows={3} required />
               </div>
+
+              <fieldset className="specification-fieldset">
+                <legend>Package size</legend>
+                <div className="specification-grid">
+                  <label>
+                    <span>Key points</span>
+                    <input
+                      type="number"
+                      min="1"
+                      max="20"
+                      value={summaryPointCount}
+                      onChange={(event) => setSummaryPointCount(Number(event.target.value))}
+                      required
+                    />
+                  </label>
+                  <label>
+                    <span>Quiz questions</span>
+                    <input
+                      type="number"
+                      min="1"
+                      max="30"
+                      value={quizQuestionCount}
+                      onChange={(event) => setQuizQuestionCount(Number(event.target.value))}
+                      required
+                    />
+                  </label>
+                  <label>
+                    <span>Study days</span>
+                    <input
+                      type="number"
+                      min="1"
+                      max="30"
+                      value={studyDayCount}
+                      onChange={(event) => setStudyDayCount(Number(event.target.value))}
+                      required
+                    />
+                  </label>
+                </div>
+                <span className="field-hint">The agent will generate these exact amounts.</span>
+              </fieldset>
 
               <div className="field-group">
                 <label htmlFor="material">Material text</label>
@@ -340,7 +428,7 @@ function App() {
                     <span className={`task-status-dot ${task.status}`} aria-hidden="true" />
                     <span className="task-copy">
                       <strong>{task.title}</strong>
-                      <small>{task.status} · {formatTaskDate(task.created_at)}</small>
+                      <small>{task.status} - {formatTaskDate(task.created_at)}</small>
                     </span>
                   </button>
                   <button

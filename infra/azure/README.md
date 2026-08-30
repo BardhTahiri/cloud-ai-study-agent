@@ -15,7 +15,7 @@ Redis SKU:       Balanced_B0 (high availability disabled for development)
 Redis endpoint:  cloud-ai-agent-redis.germanywestcentral.redis.azure.net:10000
 ```
 
-Provider checkpoint (2026-08-20): Groq free mode and ChatGPT-authenticated Codex mode are verified. Image v9 keeps provider failures in the Azure queue for delayed retry instead of silently returning offline output. Codex authentication persists in the private Azure Files mount.
+Repository checkpoint (2026-08-30): image v10 adds per-task selection between Groq free mode and ChatGPT-authenticated Codex mode. Deploy v10 to both agent containers to activate it. Provider failures remain in the Azure queue for delayed retry, and Codex authentication persists in the private Azure Files mount.
 
 The Redis database uses encrypted transport, access-key authentication, and the `NoCluster` policy required by the Celery/Kombu queue. The access key and complete `REDIS_URL` must be stored as Container Apps secrets and must not be committed.
 
@@ -64,9 +64,9 @@ Worker:
 ```env
 REDIS_URL=<same Azure Managed Redis TLS URL>
 AGENT_RESULT_EXPIRES_SECONDS=604800
-LLM_BASE_URL=<empty, codex://subscription, or compatible endpoint>
-LLM_API_KEY=<compatible-provider key>
-FREE_LLM_MODEL=qwen3:8b
+FREE_LLM_BASE_URL=https://api.groq.com/openai/v1
+FREE_LLM_API_KEY=<Groq key secret reference>
+FREE_LLM_MODEL=openai/gpt-oss-20b
 CODEX_MODEL=gpt-5.6-sol
 CODEX_BIN=codex
 CODEX_HOME=/codex-auth
@@ -308,10 +308,10 @@ az containerapp update --name cloud-ai-agent-worker --resource-group cloud-ai-st
 
 ### Deploy and authenticate Codex
 
-Deploy v9, remove the legacy paid-provider variables, select subscription mode, and enable durable retries:
+Deploy v10 with both providers configured and durable retries enabled:
 
 ```powershell
-az containerapp update --name cloud-ai-agent-worker --resource-group cloud-ai-study-rg --image cloudaistudyrg.azurecr.io/cloud-ai-agent:v9 --remove-env-vars OPENAI_API_KEY PAID_LLM_MODEL OPENAI_REASONING_EFFORT OPENAI_MAX_OUTPUT_TOKENS --set-env-vars "LLM_BASE_URL=codex://subscription" "CODEX_MODEL=gpt-5.6-sol" "CODEX_BIN=codex" "CODEX_HOME=/codex-auth" "CODEX_TIMEOUT_SECONDS=300" "LLM_MAX_INPUT_CHARS=100000" "LLM_FALLBACK_TO_OFFLINE=false" "AGENT_PROVIDER_RETRY_DELAY_SECONDS=300" "AGENT_PROVIDER_MAX_RETRIES=288"
+az containerapp update --name cloud-ai-agent-worker --resource-group cloud-ai-study-rg --image cloudaistudyrg.azurecr.io/cloud-ai-agent:v10 --set-env-vars "FREE_LLM_BASE_URL=https://api.groq.com/openai/v1" "FREE_LLM_API_KEY=secretref:groq-api-key" "FREE_LLM_MODEL=openai/gpt-oss-20b" "CODEX_MODEL=gpt-5.6-sol" "CODEX_BIN=codex" "CODEX_HOME=/codex-auth" "CODEX_TIMEOUT_SECONDS=300" "LLM_MAX_INPUT_CHARS=100000" "FREE_LLM_MAX_INPUT_CHARS=12000" "LLM_FALLBACK_TO_OFFLINE=false" "AGENT_PROVIDER_RETRY_DELAY_SECONDS=300" "AGENT_PROVIDER_MAX_RETRIES=288"
 ```
 
 Wait for the revision to become healthy. Open an interactive process in the worker and complete device login in your browser:
@@ -327,11 +327,7 @@ Submit one small package and confirm generation metadata reads `codex`, `chatgpt
 az containerapp secret remove --name cloud-ai-agent-worker --resource-group cloud-ai-study-rg --secret-names openai-api-key
 ```
 
-To return to Groq at any time:
-
-```powershell
-az containerapp update --name cloud-ai-agent-worker --resource-group cloud-ai-study-rg --set-env-vars "LLM_BASE_URL=https://api.groq.com/openai/v1" "FREE_LLM_MODEL=openai/gpt-oss-20b" "FREE_LLM_MAX_INPUT_CHARS=12000" "LLM_FALLBACK_TO_OFFLINE=false"
-```
+The frontend now selects Groq or Codex for each new package; changing the worker URL between requests is no longer necessary.
 
 ## Cost Control
 

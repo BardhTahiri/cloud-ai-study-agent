@@ -1,3 +1,5 @@
+from typing import Literal
+
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, UploadFile
 from pydantic import ValidationError
 from sqlalchemy.orm import Session
@@ -43,6 +45,10 @@ async def create_task_from_upload(
     file: UploadFile = File(...),
     title: str = Form(...),
     prompt: str = Form(default=""),
+    provider: Literal["free", "codex"] | None = Form(default=None),
+    summary_point_count: int = Form(default=5),
+    quiz_question_count: int = Form(default=6),
+    study_day_count: int = Form(default=5),
     course_id: str | None = Form(default=None),
     db: Session = Depends(get_db),
 ):
@@ -52,6 +58,10 @@ async def create_task_from_upload(
             title=title,
             course_id=course_id,
             prompt=prompt,
+            provider=provider,
+            summary_point_count=summary_point_count,
+            quiz_question_count=quiz_question_count,
+            study_day_count=study_day_count,
             material_text=text,
             source_type="pdf" if (file.filename or "").lower().endswith(".pdf") else "text",
             source_name=file.filename,

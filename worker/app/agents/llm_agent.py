@@ -17,12 +17,13 @@ from worker.app.processors.text_processor import extract_topics, normalize_text,
 
 SYSTEM_PROMPT = """You are a study-package agent. Use only the supplied academic material as the source of truth.
 Create an exam-focused package with:
-- 5 to 10 important topics
-- 3 to 8 concise summary points
-- 4 to 8 multiple-choice quiz questions, each with 3 or 4 plausible options
+- 1 to 10 important topics
+- the exact requested number of concise summary key points
+- the exact requested number of multiple-choice quiz questions, each with 3 or 4 plausible options
 - the correct option copied exactly into both answer and correct_option
-- a practical study plan of 3 to 7 days
-Follow the student's focus request when it is relevant. Do not include facts unsupported by the material.
+- a practical study plan with the exact requested number of consecutive days
+Follow the generation specifications exactly, even if the student's free-form focus requests different counts.
+Follow the student's other focus requests when relevant. Do not include facts unsupported by the material.
 Return only one valid JSON object with these keys: title, important_topics, summary, quiz, and study_plan.
 Do not wrap the JSON in a Markdown code fence or include commentary outside the JSON object."""
 
@@ -64,6 +65,7 @@ class CodexSubscriptionStudyAgent:
             f"{SYSTEM_PROMPT}\n\n"
             f"Package title: {study_input.title}\n"
             f"Student focus: {study_input.prompt or 'Identify the most important exam material.'}\n\n"
+            f"{_generation_specifications(study_input)}\n\n"
             "The academic material is supplied through standard input. Analyze only that material "
             "and return the schema-constrained study package. Do not inspect files or run tools."
         )
@@ -110,7 +112,8 @@ class CodexSubscriptionStudyAgent:
             raise RuntimeError(f"Codex generation failed: {details}")
         if not completed.stdout.strip():
             raise ValueError("Codex completed without returning a study package.")
-        return StudyPackage.model_validate_json(_strip_code_fence(completed.stdout))
+        package = StudyPackage.model_validate_json(_strip_code_fence(completed.stdout))
+        return _validate_requested_counts(package, study_input)
 
 
 class FreeCompatibleStudyAgent:
@@ -135,7 +138,8 @@ class FreeCompatibleStudyAgent:
         content = response.choices[0].message.content
         if not content:
             raise ValueError("The free model did not return a study package.")
-        return StudyPackage.model_validate(json.loads(_strip_code_fence(content)))
+        package = StudyPackage.model_validate(json.loads(_strip_code_fence(content)))
+        return _validate_requested_counts(package, study_input)
 
 
 def _messages(study_input: StudyInput, max_input_chars: int) -> list[dict[str, str]]:
@@ -143,12 +147,43 @@ def _messages(study_input: StudyInput, max_input_chars: int) -> list[dict[str, s
     user_prompt = (
         f"Package title: {study_input.title}\n"
         f"Student focus: {study_input.prompt or 'Identify the most important exam material.'}\n\n"
+        f"{_generation_specifications(study_input)}\n\n"
         f"Academic material:\n{material}"
     )
     return [
         {"role": "system", "content": SYSTEM_PROMPT},
         {"role": "user", "content": user_prompt},
     ]
+
+
+def _generation_specifications(study_input: StudyInput) -> str:
+    return (
+        "Generation specifications:\n"
+        f"- exactly {study_input.summary_point_count} summary key points\n"
+        f"- exactly {study_input.quiz_question_count} quiz questions\n"
+        f"- exactly {study_input.study_day_count} study-plan days, numbered consecutively from 1"
+    )
+
+
+def _validate_requested_counts(package: StudyPackage, study_input: StudyInput) -> StudyPackage:
+    actual_counts = {
+        "summary key points": len(package.summary),
+        "quiz questions": len(package.quiz),
+        "study-plan days": len(package.study_plan),
+    }
+    expected_counts = {
+        "summary key points": study_input.summary_point_count,
+        "quiz questions": study_input.quiz_question_count,
+        "study-plan days": study_input.study_day_count,
+    }
+    mismatches = [
+        f"{name}: expected {expected_counts[name]}, received {actual}"
+        for name, actual in actual_counts.items()
+        if actual != expected_counts[name]
+    ]
+    if mismatches:
+        raise ValueError("The model did not follow the requested package size (" + "; ".join(mismatches) + ").")
+    return package
 
 
 def _prepare_material(material_text: str, prompt: str, max_input_chars: int) -> str:

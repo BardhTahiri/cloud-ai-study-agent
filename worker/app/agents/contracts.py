@@ -8,6 +8,10 @@ from pydantic import BaseModel, Field, model_validator
 class StudyInput(BaseModel):
     title: str
     prompt: str
+    provider: Literal["free", "codex"] | None = None
+    summary_point_count: int = Field(default=5, ge=1, le=20)
+    quiz_question_count: int = Field(default=6, ge=1, le=30)
+    study_day_count: int = Field(default=5, ge=1, le=30)
     material_text: str
 
 
@@ -38,9 +42,9 @@ class StudyPlanDay(BaseModel):
 class StudyPackage(BaseModel):
     title: str
     important_topics: list[str] = Field(min_length=1, max_length=10)
-    summary: list[str] = Field(min_length=1, max_length=8)
-    quiz: list[QuizQuestion] = Field(min_length=1, max_length=8)
-    study_plan: list[StudyPlanDay] = Field(min_length=1, max_length=7)
+    summary: list[str] = Field(min_length=1, max_length=20)
+    quiz: list[QuizQuestion] = Field(min_length=1, max_length=30)
+    study_plan: list[StudyPlanDay] = Field(min_length=1, max_length=30)
 
 
 class GenerationMetadata(BaseModel):

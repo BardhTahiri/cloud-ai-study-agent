@@ -26,6 +26,7 @@ class StudyAgentUnavailableError(RuntimeError):
 @dataclass(frozen=True)
 class AgentSettings:
     base_url: str
+    free_base_url: str
     free_model: str
     codex_model: str
     free_api_key: str
@@ -39,11 +40,17 @@ class AgentSettings:
 
     @classmethod
     def from_env(cls) -> "AgentSettings":
+        legacy_base_url = os.getenv("LLM_BASE_URL", "").strip().rstrip("/")
+        configured_free_url = os.getenv("FREE_LLM_BASE_URL", "").strip().rstrip("/")
+        free_base_url = configured_free_url
+        if not free_base_url and detect_agent_tier(legacy_base_url) == "free":
+            free_base_url = legacy_base_url
         return cls(
-            base_url=os.getenv("LLM_BASE_URL", "").strip().rstrip("/"),
+            base_url=legacy_base_url,
+            free_base_url=free_base_url,
             free_model=os.getenv("FREE_LLM_MODEL", "qwen3:8b"),
             codex_model=os.getenv("CODEX_MODEL", "gpt-5.6-sol"),
-            free_api_key=os.getenv("LLM_API_KEY", ""),
+            free_api_key=os.getenv("FREE_LLM_API_KEY", os.getenv("LLM_API_KEY", "")),
             codex_bin=os.getenv("CODEX_BIN", "codex"),
             codex_home=os.getenv("CODEX_HOME", "~/.codex"),
             timeout_seconds=float(os.getenv("LLM_TIMEOUT_SECONDS", "120")),
@@ -56,7 +63,7 @@ class AgentSettings:
 
 def generate_study_package(study_input: StudyInput) -> StudyOutput:
     settings = AgentSettings.from_env()
-    tier = detect_agent_tier(settings.base_url)
+    tier = study_input.provider or detect_agent_tier(settings.base_url)
 
     if tier == "offline":
         package = generate_deterministic_package(study_input)
@@ -108,8 +115,13 @@ def _build_llm_agent(settings: AgentSettings, tier: str):
         )
         return CodexSubscriptionStudyAgent(config)
 
+    if not settings.free_base_url:
+        raise ValueError("FREE_LLM_BASE_URL is required for free-provider requests.")
+    if detect_agent_tier(settings.free_base_url) != "free":
+        raise ValueError("FREE_LLM_BASE_URL must be an OpenAI-compatible http/https URL.")
+
     config = LlmAgentConfig(
-        base_url=settings.base_url,
+        base_url=settings.free_base_url,
         model=settings.free_model,
         api_key=settings.free_api_key,
         timeout_seconds=settings.timeout_seconds,
