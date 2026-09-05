@@ -27,6 +27,7 @@ AGENT_API_KEY=use-a-strong-secret
 AGENT_RESULT_EXPIRES_SECONDS=604800
 AGENT_PROVIDER_RETRY_DELAY_SECONDS=300
 AGENT_PROVIDER_MAX_RETRIES=288
+AGENT_WORKER_CONCURRENCY=1
 FREE_LLM_BASE_URL=https://api.groq.com/openai/v1
 FREE_LLM_API_KEY=<Groq key>
 FREE_LLM_MODEL=openai/gpt-oss-20b
@@ -47,7 +48,7 @@ SMTP_FROM_EMAIL=<sender Gmail address>
 SMTP_USE_STARTTLS=true
 ```
 
-Each `StudyInput` may select `free` or `codex`. The worker keeps both configurations available, so requests can use Groq or the ChatGPT-authenticated Codex CLI without restarting the Container App. `LLM_BASE_URL` remains a legacy default for clients that omit the provider. Free-provider material is condensed to `FREE_LLM_MAX_INPUT_CHARS` before the request.
+Each `StudyInput` may select `free` or `codex`. The worker keeps both configurations available, so requests can use Groq or the ChatGPT-authenticated Codex CLI without restarting the Container App. `LLM_BASE_URL` remains a backward-compatible default for clients that omit the provider. Free-provider material is condensed to `FREE_LLM_MAX_INPUT_CHARS` before the request.
 
 Tasks also carry exact package-size specifications: 1-20 summary points, 1-30 quiz questions, and 1-30 study days. Model responses that do not match the requested counts are rejected and follow the normal provider retry policy.
 

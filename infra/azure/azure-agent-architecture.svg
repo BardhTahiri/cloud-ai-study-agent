@@ -76,7 +76,7 @@
   <rect x="540" y="205" width="280" height="112" rx="8" fill="#f4f8ff" stroke="#68a7df" stroke-width="2"/>
   <text class="box-title" x="565" y="241">Container Registry</text>
   <text class="body" x="565" y="271">cloudaistudyrg.azurecr.io</text>
-  <text class="small" x="565" y="296">Image: cloud-ai-agent:v2</text>
+  <text class="small" x="565" y="296">Image: cloud-ai-agent:v13</text>
 
   <rect x="850" y="205" width="280" height="112" rx="8" fill="#f4f8ff" stroke="#68a7df" stroke-width="2"/>
   <text class="box-title" x="875" y="241">Managed identity</text>

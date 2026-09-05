@@ -22,6 +22,7 @@ class WorkerSettings:
         1, int(os.getenv("AGENT_PROVIDER_RETRY_DELAY_SECONDS", "300"))
     )
     provider_max_retries: int = max(0, int(os.getenv("AGENT_PROVIDER_MAX_RETRIES", "288")))
+    worker_concurrency: int = max(1, int(os.getenv("AGENT_WORKER_CONCURRENCY", "1")))
     notification_email_to: str = os.getenv("NOTIFICATION_EMAIL_TO", "").strip()
     smtp_host: str = os.getenv("SMTP_HOST", "smtp.gmail.com").strip()
     smtp_port: int = int(os.getenv("SMTP_PORT", "587"))

@@ -1,25 +1,22 @@
 # Infrastructure
 
-The deployment uses a hybrid architecture:
+The production-style setup is deliberately hybrid:
 
-- frontend, backend, uploads, and the permanent database remain local
-- Azure Container Registry stores the cloud agent image
-- Azure Container Apps runs the agent API and Celery worker
-- Azure Managed Redis carries jobs and stores temporary results
+- Local: React frontend, FastAPI backend, PostgreSQL, and uploaded files.
+- Azure: Container Registry, agent API, Celery worker, Managed Redis, Codex authentication storage, and logs.
 
-PostgreSQL is not required in Azure for this architecture.
+The normal command starts only local application services and points the backend at Azure through `.env`:
 
-## Docker Simulation
-
-`docker-compose.yml` runs the same split locally:
-
-- `backend`, `frontend`, and `postgres` represent the local application
-- `agent-api`, `worker`, and `redis` represent the cloud agent
-
-```bash
+```powershell
 docker compose up --build
 ```
 
-The local backend calls `http://agent-api:8010`, while only the agent worker has the LLM configuration.
+To simulate the Azure side locally, include the optional profile:
 
-See `infra/azure/README.md` for the Azure deployment sequence.
+```powershell
+docker compose --profile local-agent up --build
+```
+
+The worker alone receives provider credentials. The API is protected with `AGENT_API_KEY`, and neither cloud container receives PostgreSQL credentials or local PDF files.
+
+See `infra/azure/README.md` for the live resource inventory, image deployment, health checks, and cost controls.

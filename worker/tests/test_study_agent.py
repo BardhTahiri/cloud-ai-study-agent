@@ -23,8 +23,7 @@ from worker.app.agents.study_agent import (
 )
 
 
-def test_generate_study_package_returns_core_outputs(monkeypatch):
-    monkeypatch.setenv("LLM_BASE_URL", "")
+def test_generate_study_package_returns_core_outputs():
     output = generate_study_package(
         StudyInput(
             title="REST APIs",
@@ -51,8 +50,7 @@ def test_generate_study_package_returns_core_outputs(monkeypatch):
     assert output.generation.tier == "offline"
 
 
-def test_offline_agent_selects_requested_pdf_images(monkeypatch):
-    monkeypatch.setenv("LLM_BASE_URL", "")
+def test_offline_agent_selects_requested_pdf_images():
     output = generate_study_package(
         StudyInput(
             title="PDF Figures",
@@ -180,8 +178,7 @@ def test_free_agent_caps_material_but_codex_keeps_configured_limit():
     assert codex_agent.config.codex_home == "/codex-auth"
 
 
-def test_request_can_select_free_provider_while_codex_is_the_legacy_default(monkeypatch):
-    monkeypatch.setenv("LLM_BASE_URL", "codex://subscription")
+def test_request_can_select_free_provider(monkeypatch):
     monkeypatch.setenv("FREE_LLM_BASE_URL", "https://api.groq.com/openai/v1")
     monkeypatch.setenv("FREE_LLM_MODEL", "selected-free-model")
 
@@ -215,8 +212,7 @@ def test_request_can_select_free_provider_while_codex_is_the_legacy_default(monk
     assert output.generation.model == "selected-free-model"
 
 
-def test_request_can_select_codex_while_free_is_the_legacy_default(monkeypatch):
-    monkeypatch.setenv("LLM_BASE_URL", "https://api.groq.com/openai/v1")
+def test_request_can_select_codex(monkeypatch):
     monkeypatch.setenv("CODEX_MODEL", "selected-codex-model")
 
     package = StudyPackage(
@@ -326,7 +322,7 @@ def test_codex_schema_asset_matches_the_pydantic_contract():
 
 
 def test_free_url_uses_compatible_agent_without_network(monkeypatch):
-    monkeypatch.setenv("LLM_BASE_URL", "http://localhost:11434/v1")
+    monkeypatch.setenv("FREE_LLM_BASE_URL", "http://localhost:11434/v1")
     monkeypatch.setenv("FREE_LLM_MODEL", "test-free-model")
 
     package = StudyPackage(
@@ -350,6 +346,7 @@ def test_free_url_uses_compatible_agent_without_network(monkeypatch):
         StudyInput(
             title="Cloud Agents",
             prompt="Focus on queues.",
+            provider="free",
             material_text=(
                 "A task queue moves long-running work outside the API request. "
                 "Workers process jobs and save their results for the user."
@@ -362,7 +359,6 @@ def test_free_url_uses_compatible_agent_without_network(monkeypatch):
 
 
 def test_codex_url_uses_subscription_agent_without_network(monkeypatch):
-    monkeypatch.setenv("LLM_BASE_URL", "codex://subscription")
     monkeypatch.setenv("CODEX_MODEL", "test-codex-model")
 
     package = StudyPackage(
@@ -386,6 +382,7 @@ def test_codex_url_uses_subscription_agent_without_network(monkeypatch):
         StudyInput(
             title="Codex Agent",
             prompt="Focus on structured output.",
+            provider="codex",
             material_text=(
                 "Codex can produce a validated structured study package. "
                 "The worker stores that package after background processing."
@@ -399,7 +396,6 @@ def test_codex_url_uses_subscription_agent_without_network(monkeypatch):
 
 
 def test_provider_failure_is_retryable_when_offline_fallback_is_disabled(monkeypatch):
-    monkeypatch.setenv("LLM_BASE_URL", "codex://subscription")
     monkeypatch.setenv("LLM_FALLBACK_TO_OFFLINE", "false")
 
     def unavailable(self, study_input):
@@ -412,6 +408,7 @@ def test_provider_failure_is_retryable_when_offline_fallback_is_disabled(monkeyp
             StudyInput(
                 title="Retry provider",
                 prompt="Focus on durable cloud jobs.",
+                provider="codex",
                 material_text=(
                     "Cloud queues preserve work while providers are temporarily unavailable. "
                     "A worker can retry the request later without replacing the requested model."

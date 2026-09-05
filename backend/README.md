@@ -1,12 +1,15 @@
 # Backend
 
-API service for users, courses, documents, generated outputs, and background task creation.
+The FastAPI backend owns the permanent application state and local files. It provides course and study-task endpoints, validates uploads, extracts PDF text and figures, dispatches cloud jobs, polls their status, and saves completed packages to PostgreSQL.
 
-Planned responsibilities:
+It does not call an LLM directly in the normal hybrid deployment. `TASK_QUEUE_MODE=cloud` sends work to `AGENT_BASE_URL`; `TASK_QUEUE_MODE=local` uses a FastAPI background task for development.
 
-- authentication
-- course management
-- document upload metadata
-- task creation and status tracking
-- result retrieval
-- communication with the AI worker queue
+Run from the repository root:
+
+```powershell
+python -m pip install -r backend/requirements-dev.txt
+uvicorn backend.app.main:app --reload
+python -m pytest backend/tests -q
+```
+
+Configuration is loaded from the ignored `.env` file. Keep database passwords and `AGENT_API_KEY` out of tracked files.

@@ -1,62 +1,28 @@
 # Database
 
-The MVP uses SQLite by default:
+PostgreSQL 16 is the application database. Docker Compose publishes it on host port `5433` and stores data in the named `postgres_data` volume.
 
 ```text
-storage/cloud_ai_study_agent.db
+Host:     127.0.0.1
+Port:     5433
+Database: cloud_ai_study_agent
 ```
 
-The database stores the persistent state that proves the agent is cloud-ready:
+Use the `POSTGRES_USER` and `POSTGRES_PASSWORD` values from your ignored `.env` file when registering the server in pgAdmin. Inside Docker, the backend connects to `postgres:5432`.
 
-- courses
-- uploaded/pasted study material
-- study task status
-- generated summaries
-- generated quizzes
-- generated study plans
-- worker errors, if a task fails
+The main tables are:
 
-## Tables
+- `courses`: course metadata.
+- `study_tasks`: source text, status, specifications, provider, and generated JSON result.
+- `study_assets`: metadata for locally extracted PDF figures.
 
-```text
-courses
-study_tasks
+SQLAlchemy creates missing tables during backend startup. PostgreSQL schema changes are documented in `database/migrations/`. SQLite remains available only as a lightweight test and development fallback.
+
+Start only the database with:
+
+```powershell
+docker compose up -d postgres
+docker compose ps postgres
 ```
 
-`study_tasks.result` stores the generated package as JSON. This keeps the MVP simple while preserving the full output from the worker.
-
-## Migration
-
-The first schema is documented in:
-
-```text
-database/migrations/0001_initial_schema.sql
-```
-
-The application currently creates tables automatically at startup through SQLAlchemy. Later, this can be replaced with Alembic migrations.
-
-## PostgreSQL
-
-Docker Compose includes a PostgreSQL service:
-
-```text
-postgres:16-alpine
-```
-
-When the app is started with Docker Compose, the backend uses:
-
-```text
-DATABASE_URL=postgresql://study_agent:study_agent_password@postgres:5432/cloud_ai_study_agent
-```
-
-To run only PostgreSQL in Docker and run the backend locally, start:
-
-```bash
-docker compose up postgres
-```
-
-Then set:
-
-```text
-DATABASE_URL=postgresql://study_agent:study_agent_password@localhost:5432/cloud_ai_study_agent
-```
+Do not delete the `postgres_data` volume unless the database is intentionally being reset.
