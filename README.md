@@ -78,6 +78,8 @@ Then open:
 http://localhost:5173
 ```
 
+The Docker PostgreSQL server is exposed on host port `5433` to avoid conflicting with a separately installed PostgreSQL service. Connect pgAdmin to `127.0.0.1:5433`, database `cloud_ai_study_agent`. Containers continue to reach PostgreSQL as `postgres:5432`.
+
 ## Run With The Azure Agent
 
 Set `TASK_QUEUE_MODE=cloud`, `AGENT_BASE_URL`, and `AGENT_API_KEY` in the ignored `.env` file, then start the local application:
