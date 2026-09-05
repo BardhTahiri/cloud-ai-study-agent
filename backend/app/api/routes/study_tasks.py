@@ -1,13 +1,14 @@
 from typing import Literal
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, UploadFile
+from fastapi.responses import FileResponse
 from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
 from backend.app.db.session import get_db
 from backend.app.schemas.study import StudyTaskCreate, StudyTaskResponse
-from backend.app.services import study_service
-from backend.app.services.file_service import extract_text_from_upload
+from backend.app.services import asset_service, study_service
+from backend.app.services.file_service import extract_material_from_upload, parse_requested_image_count
 from backend.app.services.task_dispatcher import dispatch_study_task
 
 router = APIRouter(prefix="/study-tasks", tags=["study tasks"])
@@ -21,6 +22,16 @@ def list_tasks(db: Session = Depends(get_db)) -> list:
 @router.get("/{task_id}", response_model=StudyTaskResponse)
 def get_task(task_id: str, db: Session = Depends(get_db)):
     return study_service.get_task(db, task_id)
+
+
+@router.get("/{task_id}/assets/{asset_id}", response_class=FileResponse)
+def get_task_asset(task_id: str, asset_id: str, db: Session = Depends(get_db)) -> FileResponse:
+    asset, path = asset_service.get_asset(db, task_id, asset_id)
+    return FileResponse(
+        path,
+        media_type=asset.media_type,
+        headers={"Cache-Control": "private, max-age=3600"},
+    )
 
 
 @router.delete("/{task_id}", status_code=204)
@@ -52,7 +63,12 @@ async def create_task_from_upload(
     course_id: str | None = Form(default=None),
     db: Session = Depends(get_db),
 ):
-    text = await extract_text_from_upload(file)
+    is_pdf = (file.filename or "").lower().endswith(".pdf")
+    requested_image_count = parse_requested_image_count(prompt) if is_pdf else 0
+    material = await extract_material_from_upload(
+        file,
+        include_pdf_images=requested_image_count > 0,
+    )
     try:
         payload = StudyTaskCreate(
             title=title,
@@ -62,13 +78,21 @@ async def create_task_from_upload(
             summary_point_count=summary_point_count,
             quiz_question_count=quiz_question_count,
             study_day_count=study_day_count,
-            material_text=text,
-            source_type="pdf" if (file.filename or "").lower().endswith(".pdf") else "text",
+            requested_image_count=requested_image_count,
+            material_text=material.text,
+            source_type="pdf" if is_pdf else "text",
             source_name=file.filename,
         )
     except ValidationError as exc:
         raise HTTPException(status_code=422, detail=exc.errors()) from exc
 
     task = study_service.create_study_task(db, payload)
+    if material.images:
+        try:
+            asset_service.save_study_assets(db, task.id, material.images)
+        except Exception as exc:
+            db.delete(task)
+            db.commit()
+            raise HTTPException(status_code=500, detail="Could not store images extracted from the PDF.") from exc
     dispatch_study_task(task, background_tasks, db)
     return task

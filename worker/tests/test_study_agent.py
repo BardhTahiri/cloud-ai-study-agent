@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from worker.app.agents.contracts import StudyPackage
+from worker.app.agents.contracts import SourceImage, StudyPackage
 from worker.app.agents.llm_agent import (
     SYSTEM_PROMPT,
     CodexAgentConfig,
@@ -51,6 +51,43 @@ def test_generate_study_package_returns_core_outputs(monkeypatch):
     assert output.generation.tier == "offline"
 
 
+def test_offline_agent_selects_requested_pdf_images(monkeypatch):
+    monkeypatch.setenv("LLM_BASE_URL", "")
+    output = generate_study_package(
+        StudyInput(
+            title="PDF Figures",
+            prompt="Include two important cloud architecture diagrams.",
+            summary_point_count=1,
+            quiz_question_count=1,
+            study_day_count=1,
+            requested_image_count=2,
+            source_images=[
+                SourceImage(
+                    asset_id="queues-image",
+                    page_number=4,
+                    width=900,
+                    height=500,
+                    nearby_text="Cloud architecture uses queues for reliable background processing.",
+                ),
+                SourceImage(
+                    asset_id="storage-image",
+                    page_number=7,
+                    width=800,
+                    height=600,
+                    nearby_text="Cloud storage retains uploaded academic material.",
+                ),
+            ],
+            material_text=(
+                "Cloud architecture separates API requests from background processing with queues. "
+                "Storage retains source material while workers create learning packages."
+            ),
+        )
+    )
+
+    assert len(output.overview_images) == 2
+    assert {image.asset_id for image in output.overview_images} == {"queues-image", "storage-image"}
+
+
 @pytest.mark.parametrize(
     ("url", "expected"),
     [
@@ -81,6 +118,16 @@ def test_generation_prompt_includes_exact_package_specifications():
             summary_point_count=12,
             quiz_question_count=18,
             study_day_count=14,
+            requested_image_count=1,
+            source_images=[
+                SourceImage(
+                    asset_id="architecture-image",
+                    page_number=8,
+                    width=1200,
+                    height=700,
+                    nearby_text="A layered architecture separates API, queue, and worker responsibilities.",
+                )
+            ],
             material_text="Architecture decisions affect scalability, reliability, and maintainability.",
         ),
         max_input_chars=12000,
@@ -90,6 +137,8 @@ def test_generation_prompt_includes_exact_package_specifications():
     assert "exactly 12 summary key points" in user_prompt
     assert "exactly 18 quiz questions" in user_prompt
     assert "exactly 14 study-plan days" in user_prompt
+    assert "Select exactly 1 image" in user_prompt
+    assert '"asset_id": "architecture-image"' in user_prompt
 
 
 def test_groq_uses_strict_json_schema():

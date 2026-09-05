@@ -22,9 +22,10 @@ Create an exam-focused package with:
 - the exact requested number of multiple-choice quiz questions, each with 3 or 4 plausible options
 - the correct option copied exactly into both answer and correct_option
 - a practical study plan with the exact requested number of consecutive days
+- overview_images selected only from the supplied PDF image manifest, or an empty list when none are requested
 Follow the generation specifications exactly, even if the student's free-form focus requests different counts.
 Follow the student's other focus requests when relevant. Do not include facts unsupported by the material.
-Return only one valid JSON object with these keys: title, important_topics, summary, quiz, and study_plan.
+Return only one valid JSON object with these keys: title, important_topics, summary, quiz, study_plan, and overview_images.
 Do not wrap the JSON in a Markdown code fence or include commentary outside the JSON object."""
 
 
@@ -66,6 +67,7 @@ class CodexSubscriptionStudyAgent:
             f"Package title: {study_input.title}\n"
             f"Student focus: {study_input.prompt or 'Identify the most important exam material.'}\n\n"
             f"{_generation_specifications(study_input)}\n\n"
+            f"{_source_image_instructions(study_input)}\n\n"
             "The academic material is supplied through standard input. Analyze only that material "
             "and return the schema-constrained study package. Do not inspect files or run tools."
         )
@@ -148,6 +150,7 @@ def _messages(study_input: StudyInput, max_input_chars: int) -> list[dict[str, s
         f"Package title: {study_input.title}\n"
         f"Student focus: {study_input.prompt or 'Identify the most important exam material.'}\n\n"
         f"{_generation_specifications(study_input)}\n\n"
+        f"{_source_image_instructions(study_input)}\n\n"
         f"Academic material:\n{material}"
     )
     return [
@@ -165,16 +168,34 @@ def _generation_specifications(study_input: StudyInput) -> str:
     )
 
 
+def _source_image_instructions(study_input: StudyInput) -> str:
+    target_count = min(study_input.requested_image_count, len(study_input.source_images))
+    if target_count == 0:
+        return "PDF image selection: return overview_images as an empty list."
+
+    manifest = [image.model_dump() for image in study_input.source_images]
+    image_label = "image" if target_count == 1 else "images"
+    return (
+        "PDF image selection:\n"
+        f"Select exactly {target_count} {image_label} that best supports the student's focus. "
+        "Use only asset_id and page_number values from this manifest. Write a concise caption and "
+        "explain why each image matters. Do not claim to see details absent from the nearby text.\n"
+        f"Image manifest: {json.dumps(manifest, ensure_ascii=True)}"
+    )
+
+
 def _validate_requested_counts(package: StudyPackage, study_input: StudyInput) -> StudyPackage:
     actual_counts = {
         "summary key points": len(package.summary),
         "quiz questions": len(package.quiz),
         "study-plan days": len(package.study_plan),
+        "overview images": len(package.overview_images),
     }
     expected_counts = {
         "summary key points": study_input.summary_point_count,
         "quiz questions": study_input.quiz_question_count,
         "study-plan days": study_input.study_day_count,
+        "overview images": min(study_input.requested_image_count, len(study_input.source_images)),
     }
     mismatches = [
         f"{name}: expected {expected_counts[name]}, received {actual}"
@@ -183,6 +204,18 @@ def _validate_requested_counts(package: StudyPackage, study_input: StudyInput) -
     ]
     if mismatches:
         raise ValueError("The model did not follow the requested package size (" + "; ".join(mismatches) + ").")
+
+    available_images = {image.asset_id: image for image in study_input.source_images}
+    selected_ids: set[str] = set()
+    for selected in package.overview_images:
+        source = available_images.get(selected.asset_id)
+        if source is None:
+            raise ValueError(f"The model selected an unknown PDF image asset: {selected.asset_id}.")
+        if selected.asset_id in selected_ids:
+            raise ValueError(f"The model selected PDF image {selected.asset_id} more than once.")
+        if selected.page_number != source.page_number:
+            raise ValueError(f"The model returned the wrong page for PDF image {selected.asset_id}.")
+        selected_ids.add(selected.asset_id)
     return package
 
 
@@ -265,6 +298,7 @@ def _compatible_response_format(base_url: str) -> dict[str, Any]:
 def _strict_study_package_schema() -> dict[str, Any]:
     schema = StudyPackage.model_json_schema()
     _forbid_extra_object_properties(schema)
+    _require_all_object_properties(schema)
     return schema
 
 
@@ -277,3 +311,14 @@ def _forbid_extra_object_properties(value: Any) -> None:
     elif isinstance(value, list):
         for child in value:
             _forbid_extra_object_properties(child)
+
+
+def _require_all_object_properties(value: Any) -> None:
+    if isinstance(value, dict):
+        if value.get("type") == "object" and isinstance(value.get("properties"), dict):
+            value["required"] = list(value["properties"])
+        for child in value.values():
+            _require_all_object_properties(child)
+    elif isinstance(value, list):
+        for child in value:
+            _require_all_object_properties(child)

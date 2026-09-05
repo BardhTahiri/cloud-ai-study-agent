@@ -10,9 +10,6 @@ from backend.app.db.models import StudyTaskRecord
 from backend.app.models.entities import TaskStatus, utc_now
 from backend.app.services import study_service
 from backend.app.services.cloud_agent_client import build_cloud_agent_client
-from worker.app.agents.contracts import StudyInput
-
-
 logger = logging.getLogger(__name__)
 
 
@@ -26,15 +23,7 @@ def dispatch_study_task(task: StudyTaskRecord, background_tasks: BackgroundTasks
 
     try:
         job_id = build_cloud_agent_client().submit(
-            StudyInput(
-                title=task.title,
-                prompt=task.prompt,
-                provider=task.provider,
-                summary_point_count=task.summary_point_count,
-                quiz_question_count=task.quiz_question_count,
-                study_day_count=task.study_day_count,
-                material_text=task.material_text,
-            )
+            study_service.build_study_input(db, task)
         )
         task.agent_job_id = job_id
         task.status = TaskStatus.pending.value

@@ -5,6 +5,14 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field, model_validator
 
 
+class SourceImage(BaseModel):
+    asset_id: str
+    page_number: int = Field(ge=1)
+    width: int = Field(gt=0)
+    height: int = Field(gt=0)
+    nearby_text: str = Field(default="", max_length=1200)
+
+
 class StudyInput(BaseModel):
     title: str
     prompt: str
@@ -12,7 +20,16 @@ class StudyInput(BaseModel):
     summary_point_count: int = Field(default=5, ge=1, le=20)
     quiz_question_count: int = Field(default=6, ge=1, le=30)
     study_day_count: int = Field(default=5, ge=1, le=30)
+    requested_image_count: int = Field(default=0, ge=0, le=6)
+    source_images: list[SourceImage] = Field(default_factory=list, max_length=24)
     material_text: str
+
+
+class OverviewImage(BaseModel):
+    asset_id: str
+    caption: str = Field(min_length=1, max_length=240)
+    relevance: str = Field(min_length=1, max_length=400)
+    page_number: int = Field(ge=1)
 
 
 class QuizQuestion(BaseModel):
@@ -45,6 +62,7 @@ class StudyPackage(BaseModel):
     summary: list[str] = Field(min_length=1, max_length=20)
     quiz: list[QuizQuestion] = Field(min_length=1, max_length=30)
     study_plan: list[StudyPlanDay] = Field(min_length=1, max_length=30)
+    overview_images: list[OverviewImage] = Field(default_factory=list, max_length=6)
 
 
 class GenerationMetadata(BaseModel):

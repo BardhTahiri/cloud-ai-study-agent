@@ -1,5 +1,27 @@
 {
   "$defs": {
+    "OverviewImage": {
+      "properties": {
+        "asset_id": { "title": "Asset Id", "type": "string" },
+        "caption": {
+          "maxLength": 240,
+          "minLength": 1,
+          "title": "Caption",
+          "type": "string"
+        },
+        "relevance": {
+          "maxLength": 400,
+          "minLength": 1,
+          "title": "Relevance",
+          "type": "string"
+        },
+        "page_number": { "minimum": 1, "title": "Page Number", "type": "integer" }
+      },
+      "required": ["asset_id", "caption", "relevance", "page_number"],
+      "title": "OverviewImage",
+      "type": "object",
+      "additionalProperties": false
+    },
     "QuizQuestion": {
       "properties": {
         "question": { "title": "Question", "type": "string" },
@@ -64,9 +86,15 @@
       "minItems": 1,
       "title": "Study Plan",
       "type": "array"
+    },
+    "overview_images": {
+      "items": { "$ref": "#/$defs/OverviewImage" },
+      "maxItems": 6,
+      "title": "Overview Images",
+      "type": "array"
     }
   },
-  "required": ["title", "important_topics", "summary", "quiz", "study_plan"],
+  "required": ["title", "important_topics", "summary", "quiz", "study_plan", "overview_images"],
   "title": "StudyPackage",
   "type": "object",
   "additionalProperties": false

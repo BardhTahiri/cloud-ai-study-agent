@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, JSON, String, Text
+from sqlalchemy import DateTime, ForeignKey, Integer, JSON, String, Text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 from backend.app.models.entities import TaskStatus, utc_now
@@ -32,6 +32,7 @@ class StudyTaskRecord(Base):
     summary_point_count: Mapped[int] = mapped_column(default=5, nullable=False)
     quiz_question_count: Mapped[int] = mapped_column(default=6, nullable=False)
     study_day_count: Mapped[int] = mapped_column(default=5, nullable=False)
+    requested_image_count: Mapped[int] = mapped_column(default=0, nullable=False)
     source_type: Mapped[str] = mapped_column(String(30), nullable=False)
     source_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
     material_text: Mapped[str] = mapped_column(Text, nullable=False)
@@ -47,3 +48,18 @@ class StudyTaskRecord(Base):
         onupdate=utc_now,
         nullable=False,
     )
+
+
+class StudyAssetRecord(Base):
+    __tablename__ = "study_assets"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    task_id: Mapped[str] = mapped_column(ForeignKey("study_tasks.id"), index=True, nullable=False)
+    page_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    storage_key: Mapped[str] = mapped_column(String(500), nullable=False, unique=True)
+    media_type: Mapped[str] = mapped_column(String(80), nullable=False)
+    width: Mapped[int] = mapped_column(Integer, nullable=False)
+    height: Mapped[int] = mapped_column(Integer, nullable=False)
+    byte_size: Mapped[int] = mapped_column(Integer, nullable=False)
+    nearby_text: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)

@@ -13,6 +13,16 @@ STUDY_INPUT = {
     "summary_point_count": 9,
     "quiz_question_count": 12,
     "study_day_count": 14,
+    "requested_image_count": 1,
+    "source_images": [
+        {
+            "asset_id": "pdf-image-1",
+            "page_number": 3,
+            "width": 900,
+            "height": 600,
+            "nearby_text": "A diagram compares synchronous requests with background queues.",
+        }
+    ],
     "material_text": (
         "A cloud queue lets an API submit work without performing generation in the request. "
         "A worker receives the queued material and generates a structured study package."
@@ -33,6 +43,14 @@ STUDY_OUTPUT = {
         }
     ],
     "study_plan": [{"day": 1, "focus": "Queues", "tasks": ["Review queue behavior."]}],
+    "overview_images": [
+        {
+            "asset_id": "pdf-image-1",
+            "caption": "Background queue architecture",
+            "relevance": "The figure supports the explanation of asynchronous processing.",
+            "page_number": 3,
+        }
+    ],
     "generation": {
         "tier": "offline",
         "provider": "deterministic",
@@ -78,6 +96,8 @@ def test_agent_api_submits_job_and_returns_result(monkeypatch):
         assert submitted_payloads[0]["summary_point_count"] == 9
         assert submitted_payloads[0]["quiz_question_count"] == 12
         assert submitted_payloads[0]["study_day_count"] == 14
+        assert submitted_payloads[0]["requested_image_count"] == 1
+        assert submitted_payloads[0]["source_images"][0]["asset_id"] == "pdf-image-1"
 
         fake_result = SimpleNamespace(state=states.SUCCESS, info=STUDY_OUTPUT, result=STUDY_OUTPUT)
         monkeypatch.setattr(agent_api.celery_app, "AsyncResult", lambda job_id: fake_result)

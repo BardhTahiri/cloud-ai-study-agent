@@ -990,6 +990,91 @@ button:focus-visible {
   padding: 7px 10px;
 }
 
+.overview-images-section {
+  border-top: 1px solid var(--border-soft);
+  margin-top: 26px;
+  padding-top: 24px;
+}
+
+.overview-image-grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+}
+
+.overview-image-card {
+  background: #252931;
+  border: 1px solid var(--border-soft);
+  border-radius: 8px;
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.overview-image-card > a {
+  align-items: center;
+  background: #181b21;
+  border-bottom: 1px solid var(--border-soft);
+  display: flex;
+  justify-content: center;
+  min-height: 190px;
+  padding: 10px;
+}
+
+.overview-image-card img {
+  display: block;
+  height: auto;
+  max-height: 420px;
+  max-width: 100%;
+  object-fit: contain;
+  width: auto;
+}
+
+.overview-image-card figcaption {
+  padding: 13px 14px 15px;
+}
+
+.image-page {
+  color: #7fa4f4;
+  display: block;
+  font-size: 0.67rem;
+  font-weight: 750;
+  margin-bottom: 5px;
+  text-transform: uppercase;
+}
+
+.overview-image-card strong {
+  color: var(--text);
+  display: block;
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+
+.overview-image-card p {
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.55;
+  margin: 6px 0 0;
+}
+
+.image-empty-note {
+  align-items: center;
+  background: #252931;
+  border: 1px dashed var(--border);
+  border-radius: 7px;
+  color: var(--muted);
+  display: flex;
+  font-size: 0.76rem;
+  gap: 9px;
+  margin-top: 24px;
+  padding: 12px;
+}
+
+.image-empty-note svg {
+  color: #7fa4f4;
+  flex: 0 0 auto;
+}
+
 .summary-list {
   display: grid;
   gap: 8px;

@@ -9,6 +9,7 @@ from backend.app.db.models import CourseRecord, StudyTaskRecord
 from backend.app.db.session import SessionLocal
 from backend.app.models.entities import TaskStatus, utc_now
 from backend.app.schemas.study import CourseCreate, StudyTaskCreate
+from backend.app.services import asset_service
 from backend.app.services.cloud_agent_client import CloudAgentError, CloudAgentJob, build_cloud_agent_client
 from worker.app.agents.study_agent import StudyInput, generate_study_package
 from uuid import uuid4
@@ -50,6 +51,7 @@ def delete_task(db: Session, task_id: str) -> None:
     if task is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Task not found")
 
+    asset_service.delete_task_assets(db, task_id)
     db.delete(task)
     db.commit()
 
@@ -67,6 +69,7 @@ def create_study_task(db: Session, payload: StudyTaskCreate) -> StudyTaskRecord:
         summary_point_count=payload.summary_point_count,
         quiz_question_count=payload.quiz_question_count,
         study_day_count=payload.study_day_count,
+        requested_image_count=payload.requested_image_count,
         source_type=payload.source_type,
         source_name=payload.source_name,
         material_text=payload.material_text,
@@ -89,27 +92,13 @@ def run_study_task(task_id: str) -> None:
 
         _mark_processing(task)
         db.commit()
-        title = task.title
-        prompt = task.prompt
-        provider = task.provider
-        summary_point_count = task.summary_point_count
-        quiz_question_count = task.quiz_question_count
-        study_day_count = task.study_day_count
-        material_text = task.material_text
+        study_input = build_study_input(db, task)
 
     result: dict | None = None
     error: str | None = None
     try:
         result = generate_study_package(
-            StudyInput(
-                title=title,
-                prompt=prompt,
-                provider=provider,
-                summary_point_count=summary_point_count,
-                quiz_question_count=quiz_question_count,
-                study_day_count=study_day_count,
-                material_text=material_text,
-            )
+            study_input
         ).to_dict()
     except Exception as exc:
         error = str(exc)
@@ -164,15 +153,7 @@ def _sync_active_cloud_tasks(db: Session, tasks: list[StudyTaskRecord]) -> None:
     for task in orphaned_tasks:
         try:
             task.agent_job_id = client.submit(
-                StudyInput(
-                    title=task.title,
-                    prompt=task.prompt,
-                    provider=task.provider,
-                    summary_point_count=task.summary_point_count,
-                    quiz_question_count=task.quiz_question_count,
-                    study_day_count=task.study_day_count,
-                    material_text=task.material_text,
-                )
+                build_study_input(db, task)
             )
             task.progress = 5
             task.updated_at = utc_now()
@@ -214,6 +195,20 @@ def _apply_cloud_job(task: StudyTaskRecord, job: CloudAgentJob) -> None:
     task.status = job.status
     task.progress = max(task.progress, job.progress)
     task.updated_at = utc_now()
+
+
+def build_study_input(db: Session, task: StudyTaskRecord) -> StudyInput:
+    return StudyInput(
+        title=task.title,
+        prompt=task.prompt,
+        provider=task.provider,
+        summary_point_count=task.summary_point_count,
+        quiz_question_count=task.quiz_question_count,
+        study_day_count=task.study_day_count,
+        requested_image_count=task.requested_image_count,
+        source_images=asset_service.list_source_images(db, task.id),
+        material_text=task.material_text,
+    )
 
 
 def _mark_processing(task: StudyTaskRecord) -> None:

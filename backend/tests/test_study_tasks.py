@@ -1,17 +1,28 @@
 import os
+from io import BytesIO
+from pathlib import Path
 
 os.environ["DATABASE_URL"] = "sqlite:///./storage/test_cloud_ai_study_agent.db"
 os.environ["TASK_QUEUE_MODE"] = "local"
 os.environ["LLM_BASE_URL"] = ""
 
 from backend.app.main import app
+from backend.app.api.routes import study_tasks as study_task_routes
 from backend.app.core.config import settings
 from backend.app.db.session import SessionLocal
 from backend.app.schemas.study import StudyTaskCreate
 from backend.app.services import study_service, task_dispatcher
 from backend.app.services.cloud_agent_client import CloudAgentJob
-from backend.app.services.file_service import clean_extracted_text
+from backend.app.services.file_service import (
+    ExtractedImage,
+    ExtractedMaterial,
+    _normalize_image,
+    clean_extracted_text,
+    parse_requested_image_count,
+)
 from fastapi.testclient import TestClient
+from PIL import Image
+import pytest
 
 
 def test_create_study_task():
@@ -90,6 +101,104 @@ def test_clean_extracted_text_removes_invalid_unicode_for_uploads():
 
     assert "\udcff" not in payload.material_text
     assert "Artificial Intelligence" in payload.material_text
+
+
+@pytest.mark.parametrize(
+    ("prompt", "expected"),
+    [
+        ("Include the three most important diagrams from the PDF.", 3),
+        ("Add 12 useful pictures to the overview.", 6),
+        ("Create 20 quiz questions and a 14-day plan. Include important diagrams.", 3),
+        ("Include images: 5 in the overview.", 5),
+        ("Include images and create 5 quiz questions.", 3),
+        ("Include important figures from the source.", 3),
+        ("Do not include any images.", 0),
+        ("Focus only on exam definitions.", 0),
+    ],
+)
+def test_prompt_controls_pdf_image_count(prompt, expected):
+    assert parse_requested_image_count(prompt) == expected
+
+
+def test_pdf_image_normalization_filters_icons_and_limits_dimensions():
+    small_output = BytesIO()
+    Image.new("RGB", (80, 80), color=(20, 40, 60)).save(small_output, format="PNG")
+    assert _normalize_image(small_output.getvalue()) is None
+
+    large_output = BytesIO()
+    Image.new("RGB", (2400, 1200), color=(42, 88, 160)).save(large_output, format="PNG")
+    normalized = _normalize_image(large_output.getvalue())
+
+    assert normalized is not None
+    content, extension, media_type, width, height = normalized
+    assert content
+    assert extension == ".png"
+    assert media_type == "image/png"
+    assert (width, height) == (1800, 900)
+
+
+def test_pdf_upload_stores_selects_serves_and_deletes_image(monkeypatch):
+    output = BytesIO()
+    Image.new("RGB", (640, 360), color=(42, 88, 160)).save(output, format="PNG")
+    image_bytes = output.getvalue()
+
+    async def fake_extract(file, *, include_pdf_images=False):
+        assert include_pdf_images is True
+        return ExtractedMaterial(
+            text=(
+                "Cloud architecture uses an API, a queue, and a background worker. "
+                "The diagram illustrates how these components exchange study jobs."
+            ),
+            images=[
+                ExtractedImage(
+                    content=image_bytes,
+                    extension=".png",
+                    media_type="image/png",
+                    width=640,
+                    height=360,
+                    page_number=2,
+                    nearby_text="A cloud architecture diagram showing an API, queue, and worker.",
+                )
+            ],
+        )
+
+    test_storage_path = Path("storage/test-pdf-assets").resolve()
+    monkeypatch.setattr(settings, "local_storage_path", str(test_storage_path))
+    monkeypatch.setattr(settings, "task_queue_mode", "local")
+    monkeypatch.setattr(study_task_routes, "extract_material_from_upload", fake_extract)
+
+    with TestClient(app) as client:
+        response = client.post(
+            "/api/study-tasks/upload",
+            data={
+                "title": "Architecture Figures",
+                "prompt": "Include one important diagram from the PDF.",
+                "summary_point_count": "1",
+                "quiz_question_count": "1",
+                "study_day_count": "1",
+            },
+            files={"file": ("architecture.pdf", b"fake-pdf", "application/pdf")},
+        )
+
+        assert response.status_code == 202
+        task = response.json()
+        assert task["requested_image_count"] == 1
+
+        completed = client.get(f"/api/study-tasks/{task['id']}").json()
+        selected = completed["result"]["overview_images"]
+        assert len(selected) == 1
+        assert selected[0]["page_number"] == 2
+
+        asset_id = selected[0]["asset_id"]
+        image_response = client.get(f"/api/study-tasks/{task['id']}/assets/{asset_id}")
+        assert image_response.status_code == 200
+        assert image_response.headers["content-type"] == "image/png"
+        assert image_response.content == image_bytes
+
+        stored_files = list((test_storage_path / task["id"]).rglob("*.png"))
+        assert len(stored_files) == 1
+        assert client.delete(f"/api/study-tasks/{task['id']}").status_code == 204
+        assert not stored_files[0].exists()
 
 
 def test_cloud_mode_submits_material_and_saves_remote_result(monkeypatch):

@@ -38,6 +38,10 @@ export function getStudyTask(taskId: string): Promise<StudyTask> {
   return request<StudyTask>(`/study-tasks/${taskId}`);
 }
 
+export function getStudyAssetUrl(taskId: string, assetId: string): string {
+  return `${API_BASE_URL}/study-tasks/${encodeURIComponent(taskId)}/assets/${encodeURIComponent(assetId)}`;
+}
+
 export function createStudyTask(payload: StudyTaskPayload): Promise<StudyTask> {
   return request<StudyTask>("/study-tasks", {
     method: "POST",

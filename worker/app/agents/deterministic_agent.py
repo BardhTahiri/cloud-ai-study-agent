@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+import re
 from math import ceil
 
-from worker.app.agents.contracts import QuizQuestion, StudyInput, StudyPackage, StudyPlanDay
+from worker.app.agents.contracts import OverviewImage, QuizQuestion, StudyInput, StudyPackage, StudyPlanDay
 from worker.app.processors.text_processor import extract_topics, normalize_text, select_key_sentences
 
 
@@ -28,6 +29,7 @@ def generate_deterministic_package(study_input: StudyInput) -> StudyPackage:
         summary=summary,
         quiz=quiz,
         study_plan=study_plan,
+        overview_images=_select_overview_images(study_input),
     )
 
 
@@ -131,3 +133,39 @@ def _review_task(day_index: int, summary: list[str]) -> str:
 
     sentence = summary[min(day_index, len(summary) - 1)]
     return f"Review this key point: {sentence}"
+
+
+def _select_overview_images(study_input: StudyInput) -> list[OverviewImage]:
+    target_count = min(study_input.requested_image_count, len(study_input.source_images))
+    if target_count == 0:
+        return []
+
+    focus_terms = {
+        term.lower()
+        for term in re.findall(r"[A-Za-z][A-Za-z0-9-]{3,}", study_input.prompt)
+        if term.lower() not in {"image", "images", "picture", "pictures", "include", "important"}
+    }
+
+    def relevance_score(source_image) -> tuple[int, int]:
+        context = source_image.nearby_text.lower()
+        score = sum(context.count(term) for term in focus_terms)
+        return (-score, source_image.page_number)
+
+    selected = sorted(study_input.source_images, key=relevance_score)[:target_count]
+    return [
+        OverviewImage(
+            asset_id=image.asset_id,
+            caption=f"Relevant figure from PDF page {image.page_number}",
+            relevance=_context_relevance(image.nearby_text),
+            page_number=image.page_number,
+        )
+        for image in selected
+    ]
+
+
+def _context_relevance(nearby_text: str) -> str:
+    context = re.sub(r"\s+", " ", nearby_text).strip()
+    if not context:
+        return "Included from the source PDF as requested in the learning specifications."
+    excerpt = context[:260].rstrip(" ,;:-")
+    return f"This figure appears near the source discussion: {excerpt}"

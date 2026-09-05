@@ -6,11 +6,12 @@ Cloud-based AI study assistant that processes academic materials and generates:
 - quizzes
 - study plans
 - important topics
+- prompt-selected figures from uploaded PDFs
 
 The current version uses a hybrid cloud-agent workflow:
 
 - `frontend`, `backend`, uploaded files, and the permanent database remain local.
-- the local backend sends extracted material to an authenticated cloud agent API.
+- the local backend sends extracted text and an image manifest to an authenticated cloud agent API.
 - Redis carries temporary cloud jobs and results.
 - a Celery worker generates the study package without access to the local database.
 - the local backend copies completed results into its local database.
@@ -38,7 +39,7 @@ v
 Backend creates a processing task
 |
 v
-Local backend sends extracted text to the cloud agent
+Local backend stores PDF figures and sends text plus image metadata to the cloud agent
 |
 v
 Cloud worker analyzes the content
@@ -86,6 +87,8 @@ docker compose up --build
 ```
 
 Only PostgreSQL, the backend, and the frontend start locally. The backend sends study jobs to the configured Azure agent API.
+
+For PDF figures, describe the request in **Learning goal / specifications**, for example: `Include the 3 most important diagrams about neural networks.` The backend extracts embedded raster images, keeps the files under `storage/uploads/`, and renders the agent's selected figures in the Overview tab. When no number is given, the app requests three figures; the supported maximum is six. PDFs made only from scans or vector drawings may not expose extractable images.
 
 ## Simulate The Agent Locally
 
@@ -151,6 +154,7 @@ Configured providers do not silently fall back to offline output. In cloud mode,
 - paste academic material or upload a PDF/text file
 - submit a prompt
 - choose the number of summary points, quiz questions, and study days
+- request important figures from a PDF through the learning specifications
 - generate important topics
 - generate a summary
 - generate quiz questions

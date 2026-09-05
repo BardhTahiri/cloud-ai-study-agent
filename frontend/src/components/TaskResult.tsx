@@ -9,6 +9,7 @@ import {
   CloudCog,
   FileQuestion,
   FileText,
+  Image as ImageIcon,
   LayoutDashboard,
   Lightbulb,
   ListChecks,
@@ -19,6 +20,7 @@ import {
 } from "lucide-react";
 
 import type { StudyTask } from "../types/study";
+import { getStudyAssetUrl } from "../api/client";
 
 type TaskResultProps = {
   task: StudyTask | null;
@@ -152,6 +154,8 @@ export function TaskResult({ task }: TaskResultProps) {
     );
   }
 
+  const overviewImages = task.result.overview_images ?? [];
+
   return (
     <section className="result-panel">
       <div className="result-header completed-header">
@@ -224,6 +228,42 @@ export function TaskResult({ task }: TaskResultProps) {
                 <span key={topic} className="topic-pill">{topic}</span>
               ))}
             </div>
+
+            {overviewImages.length > 0 && (
+              <div className="overview-images-section">
+                <div className="content-heading">
+                  <span className="content-icon"><ImageIcon size={18} /></span>
+                  <div>
+                    <span className="eyebrow">From your PDF</span>
+                    <h3>Important figures</h3>
+                  </div>
+                </div>
+                <div className="overview-image-grid">
+                  {overviewImages.map((image) => {
+                    const imageUrl = getStudyAssetUrl(task.id, image.asset_id);
+                    return (
+                      <figure className="overview-image-card" key={image.asset_id}>
+                        <a href={imageUrl} target="_blank" rel="noreferrer" title="Open full-size image">
+                          <img src={imageUrl} alt={image.caption} loading="lazy" />
+                        </a>
+                        <figcaption>
+                          <span className="image-page">Page {image.page_number}</span>
+                          <strong>{image.caption}</strong>
+                          <p>{image.relevance}</p>
+                        </figcaption>
+                      </figure>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {task.requested_image_count > 0 && overviewImages.length === 0 && (
+              <div className="image-empty-note">
+                <ImageIcon size={17} aria-hidden="true" />
+                <span>No extractable figures matching this request were found in the PDF.</span>
+              </div>
+            )}
           </section>
         </div>
       )}

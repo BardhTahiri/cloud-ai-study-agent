@@ -21,12 +21,20 @@ export type StudyPlanDay = {
   tasks: string[];
 };
 
+export type OverviewImage = {
+  asset_id: string;
+  caption: string;
+  relevance: string;
+  page_number: number;
+};
+
 export type StudyResult = {
   title: string;
   important_topics: string[];
   summary: string[];
   quiz: QuizQuestion[];
   study_plan: StudyPlanDay[];
+  overview_images?: OverviewImage[];
   generation?: {
     tier: "offline" | "free" | "codex";
     provider: string;
@@ -44,6 +52,7 @@ export type StudyTask = {
   summary_point_count: number;
   quiz_question_count: number;
   study_day_count: number;
+  requested_image_count: number;
   source_type: string;
   source_name: string | null;
   status: "pending" | "processing" | "completed" | "failed";

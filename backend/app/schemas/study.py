@@ -29,6 +29,7 @@ class StudyTaskCreate(BaseModel):
     summary_point_count: int = Field(default=5, ge=1, le=20)
     quiz_question_count: int = Field(default=6, ge=1, le=30)
     study_day_count: int = Field(default=5, ge=1, le=30)
+    requested_image_count: int = Field(default=0, ge=0, le=6)
     material_text: str = Field(..., min_length=30)
     source_type: Literal["prompt", "text", "pdf"] = "text"
     source_name: str | None = None
@@ -45,6 +46,7 @@ class StudyTaskResponse(BaseModel):
     summary_point_count: int
     quiz_question_count: int
     study_day_count: int
+    requested_image_count: int
     source_type: str
     source_name: str | None
     status: TaskStatus

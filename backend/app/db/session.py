@@ -64,6 +64,7 @@ def _ensure_study_task_columns() -> None:
     missing_summary_point_count = "summary_point_count" not in columns
     missing_quiz_question_count = "quiz_question_count" not in columns
     missing_study_day_count = "study_day_count" not in columns
+    missing_requested_image_count = "requested_image_count" not in columns
     if not any(
         (
             missing_agent_job_id,
@@ -71,6 +72,7 @@ def _ensure_study_task_columns() -> None:
             missing_summary_point_count,
             missing_quiz_question_count,
             missing_study_day_count,
+            missing_requested_image_count,
         )
     ):
         return
@@ -94,6 +96,10 @@ def _ensure_study_task_columns() -> None:
         if missing_study_day_count:
             connection.execute(
                 text("ALTER TABLE study_tasks ADD COLUMN study_day_count INTEGER NOT NULL DEFAULT 5")
+            )
+        if missing_requested_image_count:
+            connection.execute(
+                text("ALTER TABLE study_tasks ADD COLUMN requested_image_count INTEGER NOT NULL DEFAULT 0")
             )
 
 
