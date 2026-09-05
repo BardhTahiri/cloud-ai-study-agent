@@ -1,7 +1,13 @@
+import logging
+
 from worker.app.agents.contracts import StudyInput
 from worker.app.agents.study_agent import StudyAgentUnavailableError, generate_study_package
 from worker.app.celery_app import celery_app
 from worker.app.config import settings
+from worker.app.services.email_notifier import send_study_package_ready_email
+
+
+logger = logging.getLogger(__name__)
 
 
 @celery_app.task(
@@ -19,4 +25,9 @@ def process_study_package(self, payload: dict) -> dict:
             countdown=settings.provider_retry_delay_seconds,
             max_retries=settings.provider_max_retries,
         ) from exc
-    return result.to_dict()
+    result_payload = result.to_dict()
+    try:
+        send_study_package_ready_email(title=study_input.title)
+    except Exception:
+        logger.exception("Completion email failed after the study package was generated.")
+    return result_payload

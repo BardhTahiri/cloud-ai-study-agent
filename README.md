@@ -148,6 +148,10 @@ The `codex_auth` Docker volume persists refreshed credentials. Treat that volume
 
 Configured providers do not silently fall back to offline output. In cloud mode, temporary provider failures are retried every `AGENT_PROVIDER_RETRY_DELAY_SECONDS` for up to `AGENT_PROVIDER_MAX_RETRIES` attempts; the defaults are five minutes and 288 retries, or about 24 hours. Set `LLM_FALLBACK_TO_OFFLINE=true` only when deterministic fallback is explicitly desired. Azure continues processing while the local computer is off. The result remains in Redis for `AGENT_RESULT_EXPIRES_SECONDS` (seven days by default), and the backend copies it into PostgreSQL when the app is opened again.
 
+## Email Completion Notification
+
+The Azure worker can send a short notification after a package completes, even when the local computer is off. Configure `NOTIFICATION_EMAIL_TO`, `SMTP_USERNAME`, `SMTP_PASSWORD`, and `SMTP_FROM_EMAIL` on the worker. Gmail requires an app password; never use or store the normal account password. Email failure is logged but does not change a completed study task into a failed task.
+
 ## MVP Features
 
 - create/select a course
@@ -164,6 +168,7 @@ Configured providers do not silently fall back to offline output. In cloud mode,
 - poll task status while background processing finishes
 - process remote agent jobs through an authenticated API, Redis, and Celery
 - switch between free-compatible and ChatGPT-authenticated Codex agents
+- optionally email the student when cloud generation completes
 
 ## Next Implementation Steps
 

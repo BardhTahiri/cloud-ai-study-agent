@@ -9,13 +9,13 @@ The following resources are provisioned in `cloud-ai-study-rg`:
 ```text
 Region:          Germany West Central
 Registry:        cloudaistudyrg.azurecr.io
-Agent image:     cloud-ai-agent:v12 (current repository contract)
+Agent image:     cloud-ai-agent:v13 (current repository contract)
 Managed Redis:   cloud-ai-agent-redis
 Redis SKU:       Balanced_B0 (high availability disabled for development)
 Redis endpoint:  cloud-ai-agent-redis.germanywestcentral.redis.azure.net:10000
 ```
 
-Repository checkpoint (2026-09-05): image v12 adds configurable package sizes and prompt-selected PDF figure manifests to the existing per-task Groq/Codex selection. Deploy the same v12 tag to both agent containers so their request and result schemas match. Figure binaries remain local; Azure receives metadata and nearby PDF text only. Provider failures remain in the Azure queue for delayed retry, and Codex authentication persists in the private Azure Files mount.
+Repository checkpoint (2026-09-05): image v13 retains the v12 configurable package and PDF-figure contract and adds optional SMTP completion notifications. Deploy the same v13 tag to both agent containers so their request and result schemas match. Figure binaries remain local; Azure receives metadata and nearby PDF text only. Provider failures remain in the Azure queue for delayed retry, and Codex authentication persists in the private Azure Files mount.
 
 The Redis database uses encrypted transport, access-key authentication, and the `NoCluster` policy required by the Celery/Kombu queue. The access key and complete `REDIS_URL` must be stored as Container Apps secrets and must not be committed.
 
@@ -260,7 +260,7 @@ az containerapp update --name cloud-ai-agent-worker --resource-group cloud-ai-st
 Build the current Codex-capable image manually from the repository root:
 
 ```powershell
-az acr build --registry cloudaistudyrg --image cloud-ai-agent:v12 --file worker/Dockerfile .
+az acr build --registry cloudaistudyrg --image cloud-ai-agent:v13 --file worker/Dockerfile .
 ```
 
 ### Create persistent authentication storage
@@ -308,11 +308,11 @@ az containerapp update --name cloud-ai-agent-worker --resource-group cloud-ai-st
 
 ### Deploy and authenticate Codex
 
-Deploy v12 with both providers configured and durable retries enabled:
+Deploy v13 with both providers configured and durable retries enabled:
 
 ```powershell
-az containerapp update --name cloud-ai-agent-api --resource-group cloud-ai-study-rg --image cloudaistudyrg.azurecr.io/cloud-ai-agent:v12
-az containerapp update --name cloud-ai-agent-worker --resource-group cloud-ai-study-rg --image cloudaistudyrg.azurecr.io/cloud-ai-agent:v12 --set-env-vars "FREE_LLM_BASE_URL=https://api.groq.com/openai/v1" "FREE_LLM_API_KEY=secretref:groq-api-key" "FREE_LLM_MODEL=openai/gpt-oss-20b" "CODEX_MODEL=gpt-5.6-sol" "CODEX_BIN=codex" "CODEX_HOME=/codex-auth" "CODEX_TIMEOUT_SECONDS=300" "LLM_MAX_INPUT_CHARS=100000" "FREE_LLM_MAX_INPUT_CHARS=12000" "LLM_FALLBACK_TO_OFFLINE=false" "AGENT_PROVIDER_RETRY_DELAY_SECONDS=300" "AGENT_PROVIDER_MAX_RETRIES=288"
+az containerapp update --name cloud-ai-agent-api --resource-group cloud-ai-study-rg --image cloudaistudyrg.azurecr.io/cloud-ai-agent:v13
+az containerapp update --name cloud-ai-agent-worker --resource-group cloud-ai-study-rg --image cloudaistudyrg.azurecr.io/cloud-ai-agent:v13 --set-env-vars "FREE_LLM_BASE_URL=https://api.groq.com/openai/v1" "FREE_LLM_API_KEY=secretref:groq-api-key" "FREE_LLM_MODEL=openai/gpt-oss-20b" "CODEX_MODEL=gpt-5.6-sol" "CODEX_BIN=codex" "CODEX_HOME=/codex-auth" "CODEX_TIMEOUT_SECONDS=300" "LLM_MAX_INPUT_CHARS=100000" "FREE_LLM_MAX_INPUT_CHARS=12000" "LLM_FALLBACK_TO_OFFLINE=false" "AGENT_PROVIDER_RETRY_DELAY_SECONDS=300" "AGENT_PROVIDER_MAX_RETRIES=288"
 ```
 
 Wait for the revision to become healthy. Open an interactive process in the worker and complete device login in your browser:
@@ -329,6 +329,20 @@ az containerapp secret remove --name cloud-ai-agent-worker --resource-group clou
 ```
 
 The frontend now selects Groq or Codex for each new package; changing the worker URL between requests is no longer necessary.
+
+## Configure Completion Email
+
+For a Gmail sender, enable two-step verification and create an app password. Store only that app password in Azure:
+
+```powershell
+$SmtpAppPassword = [System.Net.NetworkCredential]::new("", (Read-Host "Enter Gmail app password" -AsSecureString)).Password.Replace(" ", "")
+
+az containerapp secret set --name cloud-ai-agent-worker --resource-group cloud-ai-study-rg --secrets "smtp-password=$SmtpAppPassword"
+
+az containerapp update --name cloud-ai-agent-worker --resource-group cloud-ai-study-rg --set-env-vars "NOTIFICATION_EMAIL_TO=bardhtahiri15@gmail.com" "SMTP_HOST=smtp.gmail.com" "SMTP_PORT=587" "SMTP_USERNAME=bardhtahiri15@gmail.com" "SMTP_PASSWORD=secretref:smtp-password" "SMTP_FROM_EMAIL=bardhtahiri15@gmail.com" "SMTP_USE_STARTTLS=true" "SMTP_TIMEOUT_SECONDS=20"
+```
+
+The notification contains the package title and tells the student to open the application. It does not place the study material or generated package in email.
 
 ## Cost Control
 

@@ -1,3 +1,5 @@
+from types import SimpleNamespace
+
 import pytest
 
 from worker.app.agents.study_agent import StudyAgentUnavailableError
@@ -12,6 +14,54 @@ STUDY_INPUT = {
         "The completed result remains available for the local backend to collect later."
     ),
 }
+
+
+def test_completed_job_sends_ready_email(monkeypatch):
+    notifications = []
+    expected_result = {"title": "Durable retries", "summary": ["Ready"]}
+
+    monkeypatch.setattr(
+        study_tasks,
+        "generate_study_package",
+        lambda study_input: SimpleNamespace(to_dict=lambda: expected_result),
+    )
+    monkeypatch.setattr(
+        study_tasks,
+        "send_study_package_ready_email",
+        lambda **kwargs: notifications.append(kwargs),
+    )
+    monkeypatch.setattr(
+        study_tasks.process_study_package,
+        "update_state",
+        lambda *args, **kwargs: None,
+    )
+
+    result = study_tasks.process_study_package.run(STUDY_INPUT)
+
+    assert result == expected_result
+    assert notifications == [{"title": "Durable retries"}]
+
+
+def test_email_failure_does_not_fail_completed_job(monkeypatch):
+    expected_result = {"title": "Durable retries", "summary": ["Ready"]}
+
+    monkeypatch.setattr(
+        study_tasks,
+        "generate_study_package",
+        lambda study_input: SimpleNamespace(to_dict=lambda: expected_result),
+    )
+    monkeypatch.setattr(
+        study_tasks,
+        "send_study_package_ready_email",
+        lambda **kwargs: (_ for _ in ()).throw(RuntimeError("SMTP unavailable")),
+    )
+    monkeypatch.setattr(
+        study_tasks.process_study_package,
+        "update_state",
+        lambda *args, **kwargs: None,
+    )
+
+    assert study_tasks.process_study_package.run(STUDY_INPUT) == expected_result
 
 
 def test_provider_unavailability_reschedules_the_cloud_job(monkeypatch):
