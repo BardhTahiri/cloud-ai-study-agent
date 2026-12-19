@@ -1,0 +1,389 @@
+/* The landing page's one focal motion follows the actual study workflow. */
+.welcome {
+  --ink: #e9edf3;
+  scrollbar-color: #547b9f #0a0d14;
+}
+.welcome ::selection {
+  background: #83caff;
+  color: #0a0d14;
+}
+.welcome :focus-visible {
+  outline: 2px solid #a6dbff;
+  outline-offset: 6px;
+}
+.welcome h1,
+.welcome h2,
+.welcome h3 {
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.welcome .portal-nav {
+  position: relative;
+  height: 96px;
+}
+.welcome .portal-nav .wrap {
+  max-width: 1440px;
+}
+.arrival-hero {
+  min-height: calc(100svh - 96px);
+  padding: 72px 0 32px;
+  background: #0a0d14;
+}
+.arrival-hero > .wrap {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 48px;
+  align-items: center;
+  max-width: 1440px;
+}
+.welcome .arrival-copy h1 {
+  font-size: clamp(54px, 6.5vw, 96px);
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+  margin: 0 0 32px;
+  font-weight: 400;
+}
+.arrival-copy > p {
+  max-width: 39ch;
+  font-size: 19px;
+  line-height: 1.65;
+  color: #a8bed2;
+  margin: 0;
+}
+.arrival-actions {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  flex-wrap: wrap;
+  margin-top: 34px;
+}
+.arrival-actions > a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #b4d5ee;
+  font-size: 13px;
+  text-decoration: none;
+  min-height: 44px;
+}
+.arrival-formats {
+  display: flex;
+  gap: 18px;
+  flex-wrap: wrap;
+  padding-top: 32px;
+  color: #9ab0c5;
+  font-size: 12px;
+}
+.arrival-formats span + span {
+  border-left: 1px solid #344c62;
+  padding-left: 18px;
+}
+.arrival-product {
+  padding: 24px;
+  background: #172638;
+  border-radius: 16px;
+  transform: rotate(-2deg);
+  box-shadow: 0 24px 60px #0005;
+}
+.arrival-product-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  color: #aec6dc;
+  font-size: 11px;
+  margin-bottom: 22px;
+}
+.arrival-product .study-preview {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  transform: none;
+  border-radius: 12px;
+  box-shadow: none;
+}
+.arrival-product .preview-title {
+  font-size: 34px;
+}
+.arrival-product .preview-bar {
+  font-size: 11px;
+}
+.arrival-bottom {
+  grid-column: 1/-1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 1px solid #2a3d50;
+  padding-top: 24px;
+  margin-top: 16px;
+  color: #a4bdd4;
+  font-size: 13px;
+  text-decoration: none;
+}
+.cloud-journey {
+  height: 230svh;
+  position: relative;
+  background: #101c2a;
+  border-top: 1px solid #2d4359;
+}
+.journey-sticky {
+  position: sticky;
+  top: 0;
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  padding: 40px 0;
+}
+.journey-sticky > .wrap {
+  max-width: 1328px;
+}
+.journey-heading {
+  display: flex;
+  gap: 40px;
+  align-items: end;
+  justify-content: space-between;
+}
+.welcome .journey-heading h2 {
+  font-size: clamp(34px, 4.2vw, 62px);
+  line-height: 1.07;
+  margin: 0;
+}
+.journey-heading h2 span {
+  color: #a0c5e2;
+}
+.journey-heading > p {
+  font-size: 16px;
+  line-height: 1.6;
+  max-width: 29ch;
+  color: #b1c8dc;
+  margin: 0 0 5px;
+}
+.journey-controls {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 28px;
+  margin: 24px 0;
+  border-bottom: 1px solid #395269;
+}
+.journey-controls button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 0;
+  background: none;
+  border: 0;
+  color: #a2bed5;
+  text-align: left;
+  font: 14px var(--font-text);
+  cursor: pointer;
+  min-height: 56px;
+}
+.journey-controls button > span {
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+}
+.journey-controls button > svg {
+  margin-left: auto;
+}
+.journey-controls button[aria-pressed="true"] {
+  color: #e6f5ff;
+}
+.journey-controls button[aria-pressed="true"] > span {
+  color: #82caff;
+}
+.journey-story {
+  display: flex;
+  align-items: center;
+  gap: 40px;
+  justify-content: space-between;
+  min-height: 130px;
+}
+.journey-story h3 {
+  font-size: 28px;
+  font-weight: 400;
+  margin: 0 0 12px;
+}
+.journey-story p {
+  font-size: 15px;
+  color: #adc3d7;
+  line-height: 1.65;
+  max-width: 64ch;
+  margin: 0;
+}
+.journey-story > div {
+  max-width: 720px;
+}
+.journey-scroll {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #a4c8e2;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+.journey-note {
+  color: #9bb4c9;
+  font-size: 11px;
+  margin: 24px 0 0;
+}
+.welcome .product-tour,
+.welcome .output-tour {
+  height: auto;
+  min-height: 100svh;
+  padding: 90px 0;
+}
+.welcome .tour-layout .study-preview {
+  max-width: none;
+}
+.welcome .product-tour h2,
+.welcome .output-tour h2 {
+  font-size: clamp(36px, 4vw, 58px);
+}
+.welcome .method-section h2 {
+  letter-spacing: -0.04em;
+}
+.welcome .portal-kicker {
+  font-family: var(--font-text);
+  letter-spacing: 0.03em;
+}
+@media (min-width: 1000px) and (max-height: 800px) {
+  .journey-sticky {
+    padding: 24px 0;
+  }
+  .journey-heading h2 {
+    font-size: 42px !important;
+  }
+  .cloud-journey .cloud-route {
+    padding-top: 20px;
+  }
+  .cloud-journey .route-station {
+    padding-top: 50px;
+  }
+  .journey-story {
+    min-height: 110px;
+  }
+}
+@media (max-width: 1000px) {
+  .arrival-hero > .wrap {
+    gap: 28px;
+  }
+  .welcome .arrival-copy h1 {
+    font-size: 62px;
+  }
+  .arrival-product {
+    padding: 16px;
+    transform: none;
+  }
+  .arrival-product-top {
+    font-size: 10px;
+  }
+  .journey-scroll {
+    display: none;
+  }
+  .journey-heading > p {
+    max-width: 26ch;
+  }
+}
+@media (max-width: 700px) {
+  .welcome .portal-nav {
+    height: 80px;
+  }
+  .arrival-hero {
+    padding: 42px 0 28px;
+  }
+  .arrival-hero > .wrap {
+    grid-template-columns: 1fr;
+    gap: 36px;
+  }
+  .welcome .arrival-copy h1 {
+    font-size: clamp(44px, 11.7vw, 68px);
+  }
+  .arrival-copy > p {
+    font-size: 16px;
+  }
+  .arrival-actions {
+    gap: 18px;
+    margin-top: 24px;
+  }
+  .arrival-formats {
+    font-size: 11px;
+    gap: 10px;
+  }
+  .arrival-formats span + span {
+    padding-left: 10px;
+  }
+  .arrival-product {
+    padding: 16px;
+  }
+  .arrival-product .preview-title {
+    font-size: 28px;
+  }
+  .arrival-bottom {
+    margin-top: 0;
+    font-size: 12px;
+  }
+  .cloud-journey {
+    height: auto;
+  }
+  .journey-sticky {
+    position: relative;
+    min-height: 0;
+    padding: 54px 0;
+  }
+  .journey-heading {
+    display: block;
+  }
+  .journey-heading > p {
+    margin-top: 20px;
+    max-width: 40ch;
+    font-size: 15px;
+  }
+  .journey-controls {
+    gap: 10px;
+    margin: 16px 0 24px;
+  }
+  .journey-controls button {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+    gap: 8px;
+    font-size: 11px;
+    line-height: 1.5;
+  }
+  .journey-controls button > svg {
+    display: none;
+  }
+  .journey-story {
+    display: block;
+    min-height: 215px;
+  }
+  .journey-story h3 {
+    font-size: 26px;
+  }
+  .journey-story p {
+    font-size: 14px;
+  }
+  .journey-story .portal-button {
+    margin-top: 24px;
+  }
+  .journey-note {
+    font-size: 10px;
+  }
+  .welcome .product-tour,
+  .welcome .output-tour {
+    padding: 60px 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cloud-journey {
+    height: auto;
+  }
+  .journey-sticky {
+    position: relative;
+  }
+  .arrival-product {
+    transform: none;
+  }
+  .journey-scroll {
+    display: none;
+  }
+}

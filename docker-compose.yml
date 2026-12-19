@@ -51,7 +51,8 @@ services:
     ports:
       - "8000:8000"
     environment:
-      FRONTEND_URL: http://localhost:5173
+      APP_ENV: ${APP_ENV:-development}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
       DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-12345678}@postgres:5432/${POSTGRES_DB:-cloud_ai_study_agent}
       LOCAL_STORAGE_PATH: /app/storage/uploads
       TASK_QUEUE_MODE: ${TASK_QUEUE_MODE:-local}
@@ -108,8 +109,9 @@ services:
 
   frontend:
     build:
-      context: .
-      dockerfile: frontend/Dockerfile
+      context: ./frontend
+      dockerfile: Dockerfile
+      target: development
     ports:
       - "5173:5173"
     environment:

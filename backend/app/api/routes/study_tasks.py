@@ -5,6 +5,8 @@ from fastapi.responses import FileResponse
 from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
+from backend.app.api.routes.auth import get_current_user
+from backend.app.db.models import UserRecord
 from backend.app.db.session import get_db
 from backend.app.schemas.study import StudyTaskCreate, StudyTaskResponse
 from backend.app.services import asset_service, study_service
@@ -15,37 +17,39 @@ router = APIRouter(prefix="/study-tasks", tags=["study tasks"])
 
 
 @router.get("", response_model=list[StudyTaskResponse])
-def list_tasks(db: Session = Depends(get_db)) -> list:
-    return study_service.list_tasks(db)
+def list_tasks(user: UserRecord = Depends(get_current_user), db: Session = Depends(get_db)) -> list:
+    return study_service.list_tasks(db, owner_id=user.id)
 
 
 @router.get("/{task_id}", response_model=StudyTaskResponse)
-def get_task(task_id: str, db: Session = Depends(get_db)):
-    return study_service.get_task(db, task_id)
+def get_task(task_id: str, user: UserRecord = Depends(get_current_user), db: Session = Depends(get_db)):
+    return study_service.get_task(db, task_id, owner_id=user.id)
 
 
 @router.get("/{task_id}/assets/{asset_id}", response_class=FileResponse)
-def get_task_asset(task_id: str, asset_id: str, db: Session = Depends(get_db)) -> FileResponse:
+def get_task_asset(task_id: str, asset_id: str, user: UserRecord = Depends(get_current_user), db: Session = Depends(get_db)) -> FileResponse:
+    study_service.get_task(db, task_id, owner_id=user.id)
     asset, path = asset_service.get_asset(db, task_id, asset_id)
     return FileResponse(
         path,
         media_type=asset.media_type,
-        headers={"Cache-Control": "private, max-age=3600"},
+        headers={"Cache-Control": "private, no-store"},
     )
 
 
 @router.delete("/{task_id}", status_code=204)
-def delete_task(task_id: str, db: Session = Depends(get_db)) -> None:
-    study_service.delete_task(db, task_id)
+def delete_task(task_id: str, user: UserRecord = Depends(get_current_user), db: Session = Depends(get_db)) -> None:
+    study_service.delete_task(db, task_id, owner_id=user.id)
 
 
 @router.post("", response_model=StudyTaskResponse, status_code=202)
 def create_task(
     payload: StudyTaskCreate,
     background_tasks: BackgroundTasks,
+    user: UserRecord = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    task = study_service.create_study_task(db, payload)
+    task = study_service.create_study_task(db, payload, owner_id=user.id)
     dispatch_study_task(task, background_tasks, db)
     return task
 
@@ -61,6 +65,7 @@ async def create_task_from_upload(
     quiz_question_count: int = Form(default=6),
     study_day_count: int = Form(default=5),
     course_id: str | None = Form(default=None),
+    user: UserRecord = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     is_pdf = (file.filename or "").lower().endswith(".pdf")
@@ -86,7 +91,7 @@ async def create_task_from_upload(
     except ValidationError as exc:
         raise HTTPException(status_code=422, detail=exc.errors()) from exc
 
-    task = study_service.create_study_task(db, payload)
+    task = study_service.create_study_task(db, payload, owner_id=user.id)
     if material.images:
         try:
             asset_service.save_study_assets(db, task.id, material.images)

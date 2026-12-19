@@ -31,6 +31,22 @@ az containerapp update --name cloud-ai-agent-worker --resource-group cloud-ai-st
 
 Keep the previous working tag as rollback until v14 is verified.
 
+## Optional Frontend Image
+
+The default architecture still serves the frontend locally. To prepare the production frontend image in Azure Container Registry, run from the repository root:
+
+```powershell
+az acr build --registry cloudaistudyrg --image cloud-ai-frontend:v1 --file Dockerfile --build-arg VITE_API_BASE_URL=https://your-backend.example/api ./frontend
+```
+
+Replace the example URL with the HTTPS URL of the FastAPI backend, including `/api`. The Azure background agent API is a separate service and cannot be used as the frontend backend URL. A publicly hosted frontend needs a backend reachable by the student's browser; the current local backend has not been deployed to Azure.
+
+The frontend build uses only the `frontend/` directory as its context. The Dockerfile compiles static assets and runs unprivileged Nginx on port `8080`. The public API URL is embedded at build time; it cannot be changed by setting a runtime environment variable. Rebuild with a new immutable image tag whenever the frontend or API URL changes.
+
+This command builds and pushes an image; it does not create or update a Container App. If you host this image in Azure Container Apps, configure HTTP ingress with target port `8080`, permit the frontend's HTTPS origin in the FastAPI backend's `FRONTEND_URL` setting, and grant the frontend app's identity permission to pull from the private registry. Keep backend/provider secrets on the server.
+
+Azure CLI build context and build-argument syntax: [Azure Container Registry CLI reference](https://learn.microsoft.com/en-us/cli/azure/acr?view=azure-cli-latest#az-acr-build).
+
 ## Required Configuration
 
 The API needs `REDIS_URL`, `AGENT_API_KEY`, and result retention. The worker needs the same Redis URL plus Groq, Codex, retry, and optional SMTP settings. Store keys and passwords as Container Apps secrets, then reference them with `secretref:<name>`.

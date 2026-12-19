@@ -32,3 +32,9 @@ storage/*.db-*
 Thumbs.db
 .idea/
 .vscode/
+
+# Local design checks and browser profiles
+.taste-skill/
+
+# Local Impeccable screenshots and motion captures
+.impeccable/review/

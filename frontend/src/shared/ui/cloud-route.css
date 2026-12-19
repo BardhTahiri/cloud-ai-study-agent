@@ -1,0 +1,148 @@
+.cloud-route {
+  position: relative;
+  width: 100%;
+  max-width: 1200px;
+  margin: auto;
+  color: #405b75;
+  padding: 80px 0 20px;
+}
+.cloud-route-track {
+  position: absolute;
+  width: 100%;
+  height: auto;
+  inset: 0 0 auto;
+  overflow: visible;
+}
+.cloud-route-track g {
+  transition: offset-distance 350ms ease-out;
+}
+.cloud-route-track path {
+  transition: stroke-dashoffset 350ms ease-out;
+}
+.cloud-route-stations {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: 30px;
+}
+.route-station {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 10px;
+  color: #a6bfd6;
+  text-align: center;
+  padding-top: 70px;
+}
+.route-station > svg {
+  width: 46px;
+  height: 46px;
+  stroke-width: 1.2;
+  padding: 12px;
+  box-sizing: content-box;
+  background: #101c2a;
+  border: 1px solid #38516b;
+  border-radius: 16px;
+  transition:
+    background 0.25s,
+    border-color 0.25s;
+}
+.route-station strong {
+  color: #d9eafa;
+  font-size: 18px;
+  font-weight: 500;
+}
+.route-station span {
+  font-size: 12px;
+}
+.route-cloud {
+  padding-bottom: 48px;
+}
+.route-cloud > svg {
+  width: 76px;
+  height: 76px;
+  padding: 22px;
+}
+.route-station.is-current > svg {
+  background: #254c6b;
+  border-color: #9ad6ff;
+  color: #d4efff;
+}
+.cloud-route--compact {
+  max-width: 740px;
+  padding-top: 0;
+  margin-block: 18px 30px;
+}
+.cloud-route--compact .route-station {
+  padding-top: 90px;
+}
+.cloud-route--compact .route-cloud {
+  padding-bottom: 25px;
+}
+.cloud-route--compact .route-station strong {
+  font-size: 13px;
+}
+.cloud-route--compact .route-station span {
+  font-size: 11px;
+}
+.cloud-route--compact .route-station svg {
+  width: 30px;
+  height: 30px;
+}
+.cloud-route--compact .route-cloud svg {
+  width: 45px;
+  height: 45px;
+  padding: 15px;
+}
+@media (max-width: 700px) {
+  .cloud-route {
+    padding-top: 20px;
+  }
+  .cloud-route-stations {
+    gap: 10px;
+  }
+  .route-station {
+    padding-top: 32px;
+  }
+  .route-station > svg {
+    width: 28px;
+    height: 28px;
+    padding: 10px;
+  }
+  .route-cloud > svg {
+    width: 42px;
+    height: 42px;
+    padding: 12px;
+  }
+  .route-cloud {
+    padding-bottom: 28px;
+  }
+  .route-station strong {
+    font-size: 12px;
+  }
+  .route-station span {
+    font-size: 10px;
+    line-height: 1.5;
+  }
+  .cloud-route--compact .route-station {
+    padding-top: 35px;
+  }
+  .cloud-route--compact .route-station svg {
+    width: 22px;
+    height: 22px;
+  }
+  .cloud-route--compact .route-cloud svg {
+    width: 30px;
+    height: 30px;
+  }
+  .cloud-route--compact .route-station strong {
+    font-size: 11px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cloud-route-track g,
+  .cloud-route-track path {
+    transition: none;
+  }
+}

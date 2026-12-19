@@ -52,6 +52,11 @@ if database_url.startswith("sqlite"):
 
 def init_db() -> None:
     Base.metadata.create_all(bind=engine)
+    for table in ("courses", "study_tasks"):
+        if "owner_id" not in {column["name"] for column in inspect(engine).get_columns(table)}:
+            with engine.begin() as connection:
+                connection.execute(text(f"ALTER TABLE {table} ADD COLUMN owner_id VARCHAR(36) REFERENCES users(id)"))
+                connection.execute(text(f"CREATE INDEX ix_{table}_owner_id ON {table}(owner_id)"))
     _ensure_study_task_columns()
     with SessionLocal() as db:
         _seed_default_course(db)

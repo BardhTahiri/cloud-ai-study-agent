@@ -25,6 +25,16 @@ from PIL import Image
 import pytest
 
 
+@pytest.fixture(autouse=True)
+def legacy_service_identity():
+    """Existing workflow tests exercise legacy unowned records; auth has its own integration suite."""
+    from types import SimpleNamespace
+    from backend.app.api.routes.auth import get_current_user
+    app.dependency_overrides[get_current_user] = lambda: SimpleNamespace(id=None)
+    yield
+    app.dependency_overrides.pop(get_current_user, None)
+
+
 def test_create_study_task():
     with TestClient(app) as client:
         response = client.post(

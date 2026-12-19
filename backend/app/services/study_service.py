@@ -15,9 +15,10 @@ from worker.app.agents.study_agent import StudyInput, generate_study_package
 from uuid import uuid4
 
 
-def create_course(db: Session, payload: CourseCreate):
+def create_course(db: Session, payload: CourseCreate, owner_id: str | None = None):
     course = CourseRecord(
         id=str(uuid4()),
+        owner_id=owner_id,
         name=payload.name,
         description=payload.description,
         created_at=utc_now(),
@@ -28,27 +29,27 @@ def create_course(db: Session, payload: CourseCreate):
     return course
 
 
-def list_courses(db: Session):
-    return db.execute(select(CourseRecord).order_by(CourseRecord.created_at)).scalars().all()
+def list_courses(db: Session, owner_id: str | None = None):
+    return db.execute(select(CourseRecord).where(CourseRecord.owner_id == owner_id).order_by(CourseRecord.created_at)).scalars().all()
 
 
-def list_tasks(db: Session):
-    tasks = db.execute(select(StudyTaskRecord).order_by(StudyTaskRecord.created_at.desc())).scalars().all()
+def list_tasks(db: Session, owner_id: str | None = None):
+    tasks = db.execute(select(StudyTaskRecord).where(StudyTaskRecord.owner_id == owner_id).order_by(StudyTaskRecord.created_at.desc())).scalars().all()
     _sync_active_cloud_tasks(db, tasks)
     return tasks
 
 
-def get_task(db: Session, task_id: str):
+def get_task(db: Session, task_id: str, owner_id: str | None = None):
     task = db.get(StudyTaskRecord, task_id)
-    if task is None:
+    if task is None or task.owner_id != owner_id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Task not found")
     _sync_active_cloud_tasks(db, [task])
     return task
 
 
-def delete_task(db: Session, task_id: str) -> None:
+def delete_task(db: Session, task_id: str, owner_id: str | None = None) -> None:
     task = db.get(StudyTaskRecord, task_id)
-    if task is None:
+    if task is None or task.owner_id != owner_id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Task not found")
 
     asset_service.delete_task_assets(db, task_id)
@@ -56,12 +57,14 @@ def delete_task(db: Session, task_id: str) -> None:
     db.commit()
 
 
-def create_study_task(db: Session, payload: StudyTaskCreate) -> StudyTaskRecord:
-    if payload.course_id and db.get(CourseRecord, payload.course_id) is None:
+def create_study_task(db: Session, payload: StudyTaskCreate, owner_id: str | None = None) -> StudyTaskRecord:
+    course = db.get(CourseRecord, payload.course_id) if payload.course_id else None
+    if payload.course_id and (course is None or course.owner_id != owner_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Course not found")
 
     task = StudyTaskRecord(
         id=str(uuid4()),
+        owner_id=owner_id,
         title=payload.title,
         course_id=payload.course_id,
         prompt=payload.prompt,
