@@ -3,10 +3,10 @@ from __future__ import annotations
 import hashlib
 import re
 import warnings
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from io import BytesIO
 
-from fastapi import UploadFile
+from fastapi import HTTPException, UploadFile
 from PIL import Image
 
 
@@ -60,6 +60,7 @@ class ExtractedImage:
 class ExtractedMaterial:
     text: str
     images: list[ExtractedImage]
+    pages: list[str] = field(default_factory=list)
 
 
 async def extract_text_from_upload(file: UploadFile) -> str:
@@ -71,7 +72,9 @@ async def extract_material_from_upload(
     *,
     include_pdf_images: bool = False,
 ) -> ExtractedMaterial:
-    content = await file.read()
+    content = await file.read(25_000_001)
+    if len(content) > 25_000_000:
+        raise HTTPException(413,"Files must be at most 25 MB.")
     filename = file.filename or "uploaded-material"
 
     if filename.lower().endswith(".pdf"):
@@ -89,12 +92,20 @@ def _extract_pdf_material(content: bytes, *, include_images: bool) -> ExtractedM
     try:
         from pypdf import PdfReader
 
+        if not content.startswith(b"%PDF-"):
+            raise HTTPException(422,"Invalid PDF signature.")
         reader = PdfReader(BytesIO(content))
+        if reader.is_encrypted:
+            raise HTTPException(422,"Unlock the PDF before uploading.")
+        if len(reader.pages)>300:
+            raise HTTPException(422,"Please select a PDF with at most 300 pages.")
         pages: list[str] = []
         seen_hashes: set[str] = set()
         for page_number, page in enumerate(reader.pages, start=1):
             page_text = clean_extracted_text(page.extract_text() or "")
             pages.append(page_text)
+            if sum(map(len,pages))>1_000_000:
+                raise HTTPException(413,"PDF contains too much text.")
             if include_images and len(images) < MAX_PDF_IMAGES:
                 images.extend(
                     _extract_page_images(
@@ -108,11 +119,12 @@ def _extract_pdf_material(content: bytes, *, include_images: bool) -> ExtractedM
 
         text = "\n".join(page for page in pages if page)
         if text:
-            return ExtractedMaterial(text=clean_extracted_text(text), images=images)
-    except Exception:
-        pass
-
-    return ExtractedMaterial(text=clean_extracted_text(_decode_text(content)), images=images)
+            return ExtractedMaterial(text=clean_extracted_text(text), images=images,pages=pages)
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(422,"This PDF could not be read.") from exc
+    raise HTTPException(422,"No readable text. Scanned PDFs require OCR before upload.")
 
 
 def parse_requested_image_count(prompt: str) -> int:

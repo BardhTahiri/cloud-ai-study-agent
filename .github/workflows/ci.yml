@@ -1,0 +1,62 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  tests:
+    uses: ./.github/workflows/unit-tests.yml
+  security:
+    uses: ./.github/workflows/codeql.yml
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
+  checks:
+    name: Project Checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - run: |
+          python scripts/setup.py
+          docker compose --profile local-agent config -q
+          docker run --rm -v "$PWD:/repo:ro" -w /repo rhysd/actionlint:1.7.9
+          pip install -c constraints-linux.txt -r backend/requirements-dev.txt
+          ruff check backend worker scripts
+          ruff format --check backend/app/domain backend/app/services/quiz_service.py backend/app/services/reconcile.py backend/app/api/routes/quizzes.py backend/app/schemas/quiz.py backend/app/db/migrate.py backend/tests/test_quiz.py scripts backend/app/api/routes/materials.py backend/app/services/material_service.py backend/app/schemas/materials.py backend/tests/test_materials.py worker/app/processors/sections.py
+          mypy --ignore-missing-imports --explicit-package-bases backend/app worker/app
+          python -m scripts.openapi
+      - working-directory: frontend
+        run: |
+          npm ci
+          npm run lint
+          npm run contract
+          git diff --exit-code -- src/api/generated.ts
+          npm run build
+          npx playwright install --with-deps chromium
+          npm run test:workspace
+      - run: |
+          docker build -t study-qa-web:local .
+          docker build -f worker/Dockerfile.production -t study-qa-agent:local .
+          python scripts/check_stack.py --browser
+  build:
+    needs: [checks, tests, security]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/live-build.yml
+  deploy:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
+    uses: ./.github/workflows/deploy.yml
+    permissions:
+      contents: read
+      packages: write
+      id-token: write

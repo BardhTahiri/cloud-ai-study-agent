@@ -22,7 +22,7 @@ def process_study_package(self, payload: dict) -> dict:
     except StudyAgentUnavailableError as exc:
         raise self.retry(
             exc=exc,
-            countdown=settings.provider_retry_delay_seconds,
+            countdown=min(3600, settings.provider_retry_delay_seconds * 2 ** min(self.request.retries, 5)),
             max_retries=settings.provider_max_retries,
         ) from exc
     result_payload = result.to_dict()

@@ -6,19 +6,10 @@ os.environ["DATABASE_URL"] = "sqlite:///./storage/test_cloud_ai_study_agent.db"
 os.environ["TASK_QUEUE_MODE"] = "local"
 
 from fastapi.testclient import TestClient
-from sqlalchemy import delete, select
+from sqlalchemy import select
 from backend.app.main import app
 from backend.app.db.session import SessionLocal
 from backend.app.db.models import AuthAttemptRecord, AuthSessionRecord, UserRecord
-import pytest
-
-
-@pytest.fixture(autouse=True)
-def clean_attempt_budget():
-    with TestClient(app):
-        with SessionLocal() as db:
-            db.execute(delete(AuthAttemptRecord))
-            db.commit()
 
 
 def account(client):
@@ -31,7 +22,7 @@ def account(client):
 
 
 def test_account_lifecycle_and_revocation():
-    with TestClient(app) as client:
+    with TestClient(app, headers={"X-Study-Request":"1"}) as client:
         payload, user = account(client)
         token = client.cookies.get("study_session")
         assert client.get("/api/auth/me").json() == user
@@ -57,7 +48,7 @@ def test_account_lifecycle_and_revocation():
 def test_private_workspace_and_cross_user_access(monkeypatch):
     from backend.app.api.routes import study_tasks
     monkeypatch.setattr(study_tasks, "dispatch_study_task", lambda *args: None)
-    with TestClient(app) as first, TestClient(app) as second:
+    with TestClient(app, headers={"X-Study-Request":"1"}) as first, TestClient(app, headers={"X-Study-Request":"1"}) as second:
         account(first)
         account(second)
         course = first.post("/api/courses", json={"name": "Private course"}).json()
@@ -75,7 +66,7 @@ def test_private_workspace_and_cross_user_access(monkeypatch):
 
 
 def test_auth_validation_and_origin():
-    with TestClient(app) as client:
+    with TestClient(app, headers={"X-Study-Request":"1"}) as client:
         assert client.get("/api/courses").status_code == 401
         assert client.get("/api/study-tasks").status_code == 401
         assert client.post("/api/study-tasks/upload").status_code == 401
@@ -89,7 +80,7 @@ def test_auth_validation_and_origin():
 
 def test_rate_limit_blocks_password_work():
     import hashlib
-    with TestClient(app) as client:
+    with TestClient(app, headers={"X-Study-Request":"1"}) as client:
         with SessionLocal() as db:
             for _ in range(30):
                 db.add(AuthAttemptRecord(id=str(uuid4()), client_hash=hashlib.sha256(b"testclient").hexdigest(), created_at=datetime.now(timezone.utc)))

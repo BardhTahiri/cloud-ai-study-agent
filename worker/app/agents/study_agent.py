@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from typing import Literal
 import logging
 import os
 from dataclasses import dataclass
@@ -69,19 +70,21 @@ def generate_study_package(study_input: StudyInput) -> StudyOutput:
         package = generate_deterministic_package(study_input)
         return _with_metadata(package, "offline", "deterministic", "local-rules")
 
+    agent = _build_llm_agent(settings, tier)
     try:
-        agent = _build_llm_agent(settings, tier)
         package = agent.generate(study_input)
         return _with_metadata(package, agent.tier, agent.provider, agent.model)
+    except ValueError:
+        raise ValueError("Unable to generate distinct questions within the section budget. Select less material or request more questions.") from None
     except Exception as exc:
         if not settings.fallback_to_offline:
             raise StudyAgentUnavailableError(
-                f"{tier.capitalize()} study agent is temporarily unavailable: {exc}"
-            ) from exc
+                f"{tier.capitalize()} study agent is temporarily unavailable."
+            ) from None
 
-        logger.exception("Configured %s study agent failed; using the offline generator.", tier)
+        logger.warning("Configured %s study agent failed; using the offline generator.", tier)
         package = generate_deterministic_package(study_input)
-        reason = f"{exc.__class__.__name__}: {str(exc)[:300]}"
+        reason = exc.__class__.__name__
         return _with_metadata(package, "offline", "deterministic", "local-rules", reason)
 
 
@@ -106,14 +109,14 @@ def detect_agent_tier(base_url: str) -> str:
 
 def _build_llm_agent(settings: AgentSettings, tier: str):
     if tier == "codex":
-        config = CodexAgentConfig(
+        codex_config = CodexAgentConfig(
             model=settings.codex_model,
             codex_bin=settings.codex_bin,
             codex_home=os.path.expanduser(settings.codex_home),
             timeout_seconds=settings.codex_timeout_seconds,
             max_input_chars=settings.max_input_chars,
         )
-        return CodexSubscriptionStudyAgent(config)
+        return CodexSubscriptionStudyAgent(codex_config)
 
     if not settings.free_base_url:
         raise ValueError("FREE_LLM_BASE_URL is required for free-provider requests.")
@@ -132,7 +135,7 @@ def _build_llm_agent(settings: AgentSettings, tier: str):
 
 def _with_metadata(
     package: StudyPackage,
-    tier: str,
+    tier: Literal["free","offline","codex"],
     provider: str,
     model: str,
     fallback_reason: str | None = None,

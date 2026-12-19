@@ -16,7 +16,8 @@ class SourceImage(BaseModel):
 class StudyInput(BaseModel):
     title: str
     prompt: str
-    provider: Literal["free", "codex"] | None = None
+    provider: Literal["free", "codex", "offline"] | None = None
+    output_language: Literal["en", "sq"] = "en"
     summary_point_count: int = Field(default=5, ge=1, le=20)
     quiz_question_count: int = Field(default=6, ge=1, le=30)
     study_day_count: int = Field(default=5, ge=1, le=30)

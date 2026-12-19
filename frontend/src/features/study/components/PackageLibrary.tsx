@@ -122,7 +122,7 @@ export function PackageLibrary({
                   role="group"
                   aria-label="Confirm package deletion"
                 >
-                  <span>Delete this package permanently?</span>
+                  <span>Delete this package permanently? Saved attempts will also be deleted.</span>
                   <button
                     onClick={() => {
                       onDelete(task.id);

@@ -9,7 +9,7 @@ The student application and permanent database remain local. Only AI generation 
 4. The agent API places the material on Redis and returns a cloud job ID.
 5. The cloud worker generates the summary, quiz, important topics, and study plan, and selects figure IDs using their page context.
 6. Redis keeps the job status and result temporarily.
-7. The local backend checks the cloud job when the frontend polls the local task.
+7. The local backend checks the cloud job in the background and when the frontend polls the local task.
 8. The completed result is copied into the local database for permanent access.
 ```
 

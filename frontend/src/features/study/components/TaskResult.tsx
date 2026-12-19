@@ -1,3 +1,4 @@
+import { PracticeQuiz } from "./PracticeQuiz";
 import { CloudRoute } from "../../../shared/ui/CloudRoute";
 import { type KeyboardEvent, useEffect, useState } from "react";
 import {
@@ -16,14 +17,17 @@ import {
   Lightbulb,
   ListChecks,
   LoaderCircle,
-  RotateCcw,
   Sparkles,
   Target,
-  X,
 } from "lucide-react";
 
 import type { StudyTask } from "../../../types/study";
-import { getStudyAssetUrl } from "../../../api/client";
+import { Citation } from "./CourseMaterials";
+import {
+  getEvidence,
+  type Evidence,
+  getStudyAssetUrl,
+} from "../../../api/client";
 import { LearningOrbit } from "./LearningOrbit";
 
 type TaskResultProps = {
@@ -45,14 +49,30 @@ const resultTabs: Array<{
 ];
 
 export function TaskResult({ task, isLoading = false }: TaskResultProps) {
-  const [selectedAnswers, setSelectedAnswers] = useState<
-    Record<string, string>
-  >({});
+  const [sources, setSources] = useState<Record<string, Evidence>>();
+  const sourceTask =
+    task?.result && task.source_name?.endsWith("course PDF(s)")
+      ? task.id
+      : null;
+  useEffect(() => {
+    let active = true;
+    setSources(undefined);
+    if (sourceTask)
+      getEvidence(sourceTask)
+        .then((data) => {
+          if (active) setSources(data);
+        })
+        .catch(() => {
+          if (active) setSources({});
+        });
+    return () => {
+      active = false;
+    };
+  }, [sourceTask]);
   const [activeTab, setActiveTab] = useState<ResultTab>("overview");
 
   useEffect(() => {
-    setSelectedAnswers({});
-    setActiveTab("overview");
+    setActiveTab(location.hash.endsWith("/quiz") ? "quiz" : "overview");
   }, [task?.id]);
 
   function handleTabKeyDown(
@@ -523,7 +543,16 @@ export function TaskResult({ task, isLoading = false }: TaskResultProps) {
                 <span className="summary-number">
                   {String(index + 1).padStart(2, "0")}
                 </span>
-                <p>{item}</p>
+                <p>
+                  {item}
+                  <Citation
+                    evidence={
+                      sources
+                        ? (sources["summary-" + index] ?? null)
+                        : undefined
+                    }
+                  />
+                </p>
               </li>
             ))}
           </ol>
@@ -549,123 +578,13 @@ export function TaskResult({ task, isLoading = false }: TaskResultProps) {
               {task.result.quiz.length} questions
             </span>
           </div>
-          <div className="quiz-progress" role="status">
-            <span>
-              <strong>{Object.keys(selectedAnswers).length}</strong> of{" "}
-              {task.result.quiz.length} answered
-              <span aria-hidden="true"> · </span>
-              <strong>
-                {
-                  task.result.quiz.filter(
-                    (question) =>
-                      selectedAnswers[question.question] ===
-                      (question.correct_option ?? question.answer),
-                  ).length
-                }
-              </strong>{" "}
-              correct
-            </span>
-            <button
-              type="button"
-              className="text-button"
-              disabled={Object.keys(selectedAnswers).length === 0}
-              onClick={() => setSelectedAnswers({})}
-            >
-              <RotateCcw size={14} aria-hidden="true" /> Start over
-            </button>
-          </div>
-          <div className="quiz-list">
-            {task.result.quiz.map((question, questionIndex) => {
-              const options = question.options?.length
-                ? question.options
-                : [question.answer];
-              const correctOption = question.correct_option ?? question.answer;
-              const selectedAnswer = selectedAnswers[question.question];
-              const isCorrect = selectedAnswer === correctOption;
-
-              return (
-                <article key={question.question} className="quiz-card">
-                  <div className="quiz-question-heading">
-                    <span>{String(questionIndex + 1).padStart(2, "0")}</span>
-                    <div>
-                      <small>{question.topic}</small>
-                      <h4>{question.question}</h4>
-                    </div>
-                  </div>
-                  <div className="quiz-options">
-                    {options.map((option, optionIndex) => {
-                      const isSelected = selectedAnswer === option;
-                      const isCorrectOption =
-                        Boolean(selectedAnswer) && option === correctOption;
-                      const optionClass = [
-                        "quiz-option",
-                        isSelected ? "selected" : "",
-                        isCorrectOption ? "correct" : "",
-                        isSelected && !isCorrect ? "wrong" : "",
-                      ]
-                        .filter(Boolean)
-                        .join(" ");
-
-                      return (
-                        <button
-                          key={option}
-                          className={optionClass}
-                          type="button"
-                          aria-pressed={isSelected}
-                          onClick={() =>
-                            setSelectedAnswers((current) => ({
-                              ...current,
-                              [question.question]: option,
-                            }))
-                          }
-                        >
-                          <span className="option-letter">
-                            {String.fromCharCode(65 + optionIndex)}
-                          </span>
-                          <span className="option-copy">{option}</span>
-                          {isCorrectOption && (
-                            <Check
-                              size={17}
-                              className="option-result-icon"
-                              aria-hidden="true"
-                            />
-                          )}
-                          {isSelected && !isCorrect && (
-                            <X
-                              size={17}
-                              className="option-result-icon"
-                              aria-hidden="true"
-                            />
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  {selectedAnswer && (
-                    <div
-                      className={
-                        isCorrect
-                          ? "feedback correct-text"
-                          : "feedback wrong-text"
-                      }
-                      role="status"
-                    >
-                      {isCorrect ? (
-                        <CheckCircle2 size={17} />
-                      ) : (
-                        <AlertTriangle size={17} />
-                      )}
-                      <span>
-                        {isCorrect
-                          ? "Correct. Nice work."
-                          : `Not quite. The correct answer is ${correctOption}.`}
-                      </span>
-                    </div>
-                  )}
-                </article>
-              );
-            })}
-          </div>
+          <PracticeQuiz
+            key={task.id}
+            id={task.id}
+            language={task.output_language}
+            sources={sources}
+            questions={task.result.quiz}
+          />
         </section>
       )}
 

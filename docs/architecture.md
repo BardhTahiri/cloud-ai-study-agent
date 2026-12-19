@@ -13,7 +13,7 @@ Student browser
   -> selected Groq or Codex provider
 ```
 
-The backend creates a durable local task before dispatching cloud work. The authenticated agent API puts a temporary job in Redis, and the worker generates a schema-validated study package. Frontend polling causes the backend to fetch completed output and persist it in PostgreSQL.
+The backend creates a durable local task before dispatching cloud work. The authenticated agent API puts a temporary job in Redis, and the worker generates a schema-validated study package. The backend periodically reconciles accepted jobs with PostgreSQL, in addition to reads initiated by the browser. See [practice and sources](practice.md) and [deployment](release.md).
 
 Only extracted text and an image manifest cross the cloud boundary. Uploaded documents, extracted image binaries, courses, and permanent results stay on the local computer. The worker has no database credentials.
 

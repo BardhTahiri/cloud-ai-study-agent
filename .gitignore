@@ -24,6 +24,12 @@ storage/*.db-*
 # Logs and caches
 *.log
 .pytest_cache/
+.coverage
+coverage.xml
+frontend/openapi.json
+coverage/
+test-results/
+playwright-report/
 .mypy_cache/
 .ruff_cache/
 

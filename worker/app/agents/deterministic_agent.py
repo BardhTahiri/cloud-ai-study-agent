@@ -14,7 +14,7 @@ def generate_deterministic_package(study_input: StudyInput) -> StudyPackage:
 
     topics = extract_topics(f"{study_input.prompt} {material}", limit=10)
     selected_summary = select_key_sentences(
-        material,
+        study_input.material_text,
         topics,
         study_input.prompt,
         limit=study_input.summary_point_count,
@@ -22,6 +22,25 @@ def generate_deterministic_package(study_input: StudyInput) -> StudyPackage:
     summary = _resize_summary(selected_summary, topics, material, study_input.summary_point_count)
     quiz = _generate_quiz(topics, summary, study_input.quiz_question_count)
     study_plan = _generate_study_plan(topics, summary, study_input.study_day_count)
+
+    if study_input.output_language == "sq":
+        # Keep source sentences verbatim. Only the practice instructions are translated.
+        for number, question in enumerate(quiz,1):
+            topic = question.topic
+            question.question = f"{number}. Cila fjali shpjegon tem\u00ebn '{topic}' sipas materialit?"
+            alternatives = iter([
+                f"{topic} nuk lidhet me materialin e ngarkuar.",
+                f"{topic} lidhet vet\u00ebm me paraqitjen grafike.",
+                f"{topic} k\u00ebrkon vet\u00ebm m\u00ebsimin p\u00ebrmend\u00ebsh.",
+            ])
+            question.options = [option if option==question.answer else next(alternatives) for option in question.options]
+        for day in study_plan:
+            day.tasks = [
+                f"Lexo pjes\u00ebn p\u00ebr {day.focus}.",
+                "Shpjego iden\u00eb me fjal\u00ebt e tua.",
+                "P\u00ebrgjigju pyetjeve t\u00eb kuizit.",
+                f"Rishiko fragmentin: {summary[(day.day-1)%len(summary)]}",
+            ]
 
     return StudyPackage(
         title=study_input.title,

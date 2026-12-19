@@ -77,12 +77,12 @@ def get_job(job_id: str) -> AgentJobResponse:
     if job_status == "completed":
         try:
             result = StudyOutput.model_validate(job.result).to_dict()
-        except ValidationError as exc:
+        except ValidationError:
             return AgentJobResponse(
                 job_id=job_id,
                 status="failed",
                 progress=100,
-                error=f"The agent produced an invalid result: {exc}",
+                error="The agent produced an invalid result.",
             )
         return AgentJobResponse(job_id=job_id, status=job_status, progress=100, result=result)
 

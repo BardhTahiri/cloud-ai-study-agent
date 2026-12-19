@@ -1,6 +1,12 @@
-import type { Course, StudyProvider, StudyTask, StudyTaskPayload } from "../types/study";
+import type {
+  Course,
+  StudyProvider,
+  StudyTask,
+  StudyTaskPayload,
+} from "../types/study";
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000/api";
+const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000/api";
 
 async function readErrorMessage(response: Response): Promise<string> {
   const body = await response.text();
@@ -26,9 +32,19 @@ async function readErrorMessage(response: Response): Promise<string> {
   }
 }
 
-async function authenticatedFetch(url: string, init?: RequestInit): Promise<Response> {
-  const response = await fetch(url, { ...init, credentials: "include" });
-  if (response.status === 401 && !url.includes("/auth/")) window.dispatchEvent(new Event("session-expired"));
+async function authenticatedFetch(
+  url: string,
+  init?: RequestInit,
+): Promise<Response> {
+  const headers = new Headers(init?.headers);
+  if (init?.method) headers.set("X-Study-Request", "1");
+  const response = await fetch(url, {
+    ...init,
+    headers,
+    credentials: "include",
+  });
+  if (response.status === 401 && !url.includes("/auth/"))
+    window.dispatchEvent(new Event("session-expired"));
   return response;
 }
 
@@ -37,9 +53,9 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     credentials: "include",
     headers: {
       "Content-Type": "application/json",
-      ...init?.headers
+      ...init?.headers,
     },
-    ...init
+    ...init,
   });
 
   if (!response.ok) {
@@ -53,10 +69,12 @@ export function listCourses(): Promise<Course[]> {
   return request<Course[]>("/courses");
 }
 
-export function createCourse(payload: Pick<Course, "name" | "description">): Promise<Course> {
+export function createCourse(
+  payload: Pick<Course, "name" | "description">,
+): Promise<Course> {
   return request<Course>("/courses", {
     method: "POST",
-    body: JSON.stringify(payload)
+    body: JSON.stringify(payload),
   });
 }
 
@@ -75,15 +93,18 @@ export function getStudyAssetUrl(taskId: string, assetId: string): string {
 export function createStudyTask(payload: StudyTaskPayload): Promise<StudyTask> {
   return request<StudyTask>("/study-tasks", {
     method: "POST",
-    body: JSON.stringify(payload)
+    body: JSON.stringify(payload),
   });
 }
 
 export async function deleteStudyTask(taskId: string): Promise<void> {
-  const response = await authenticatedFetch(`${API_BASE_URL}/study-tasks/${taskId}`, {
-    credentials: "include",
-    method: "DELETE"
-  });
+  const response = await authenticatedFetch(
+    `${API_BASE_URL}/study-tasks/${taskId}`,
+    {
+      credentials: "include",
+      method: "DELETE",
+    },
+  );
 
   if (!response.ok) {
     throw new Error(await readErrorMessage(response));
@@ -95,6 +116,7 @@ export async function uploadStudyMaterial(payload: {
   title: string;
   prompt: string;
   provider: StudyProvider;
+  output_language: "en" | "sq";
   summaryPointCount: number;
   quizQuestionCount: number;
   studyDayCount: number;
@@ -105,6 +127,7 @@ export async function uploadStudyMaterial(payload: {
   formData.append("title", payload.title);
   formData.append("prompt", payload.prompt);
   formData.append("provider", payload.provider);
+  formData.append("output_language",payload.output_language);
   formData.append("summary_point_count", String(payload.summaryPointCount));
   formData.append("quiz_question_count", String(payload.quizQuestionCount));
   formData.append("study_day_count", String(payload.studyDayCount));
@@ -112,11 +135,14 @@ export async function uploadStudyMaterial(payload: {
     formData.append("course_id", payload.courseId);
   }
 
-  const response = await authenticatedFetch(`${API_BASE_URL}/study-tasks/upload`, {
-    method: "POST",
-    credentials: "include",
-    body: formData
-  });
+  const response = await authenticatedFetch(
+    `${API_BASE_URL}/study-tasks/upload`,
+    {
+      method: "POST",
+      credentials: "include",
+      body: formData,
+    },
+  );
 
   if (!response.ok) {
     throw new Error(await readErrorMessage(response));
@@ -126,11 +152,91 @@ export async function uploadStudyMaterial(payload: {
 }
 
 export type User = { id: string; name: string; email: string };
-export function getSession(): Promise<User> { return request<User>("/auth/me"); }
-export function authenticate(mode: "login" | "register", payload: { email: string; password: string; name?: string }): Promise<User> {
-  return request<User>(`/auth/${mode}`, { method: "POST", body: JSON.stringify(payload) });
+export function getSession(): Promise<User> {
+  return request<User>("/auth/me");
+}
+export function authenticate(
+  mode: "login" | "register",
+  payload: { email: string; password: string; name?: string },
+): Promise<User> {
+  return request<User>(`/auth/${mode}`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
 }
 export async function logout(): Promise<void> {
-  const response = await authenticatedFetch(`${API_BASE_URL}/auth/logout`, { method: "POST", credentials: "include" });
+  const response = await authenticatedFetch(`${API_BASE_URL}/auth/logout`, {
+    method: "POST",
+    credentials: "include",
+  });
   if (!response.ok) throw new Error(await readErrorMessage(response));
+}
+
+import type { components } from "./generated";
+export type Attempt = components["schemas"]["Attempt"];
+export type Activity = components["schemas"]["Activity"];
+export const recentPractice = () => request<Activity[]>("/quizzes");
+export const getAttempt = (id: string, number?: number) =>
+  request<Attempt>(
+    "/quizzes/" + encodeURIComponent(id) + (number ? "?number=" + number : ""),
+  );
+export const putAnswer = (
+  id: string,
+  number: number,
+  key: string,
+  selection: number,
+) =>
+  request<Attempt>(
+    "/quizzes/" +
+      encodeURIComponent(id) +
+      "/attempts/" +
+      number +
+      "/answers/" +
+      encodeURIComponent(key),
+    { method: "PUT", body: JSON.stringify({ selection }) },
+  );
+
+export type Material = components["schemas"]["Material"];
+export type Evidence = components["schemas"]["Evidence"];
+export const listMaterials = (id: string) =>
+  request<Material[]>("/courses/" + encodeURIComponent(id) + "/materials");
+export const getEvidence = (id: string) =>
+  request<Record<string, Evidence>>(
+    "/study-tasks/" + encodeURIComponent(id) + "/evidence",
+  );
+export const pageUrl = (source: Evidence) =>
+  API_BASE_URL +
+  "/materials/" +
+  source.material_id +
+  "/pages/" +
+  source.page +
+  "#page=" +
+  source.page;
+export const generateFromFiles = (
+  id: string,
+  data: components["schemas"]["FromMaterials"],
+) =>
+  request<StudyTask>("/courses/" + encodeURIComponent(id) + "/packages", {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+export async function addMaterial(
+  course: string,
+  file: File,
+): Promise<Material> {
+  const body = new FormData();
+  body.append("file", file);
+  const result = await authenticatedFetch(
+    API_BASE_URL + "/courses/" + encodeURIComponent(course) + "/materials",
+    { method: "POST", body },
+  );
+  if (!result.ok) throw new Error(await readErrorMessage(result));
+  return result.json();
+}
+export async function removeMaterial(id: string) {
+  const result = await authenticatedFetch(
+    API_BASE_URL + "/materials/" + encodeURIComponent(id),
+    { method: "DELETE" },
+  );
+  if (!result.ok) throw new Error(await readErrorMessage(result));
 }

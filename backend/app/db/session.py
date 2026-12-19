@@ -51,6 +51,13 @@ if database_url.startswith("sqlite"):
 
 
 def init_db() -> None:
+    if engine.dialect.name == "postgresql":
+        with engine.connect() as connection:
+            if not connection.scalar(text("SELECT 1 FROM schema_history WHERE name='0008_output_language.sql'")):
+                raise RuntimeError("Apply the PostgreSQL migrations before starting the API")
+        return
+    if settings.app_env == "production":
+        raise RuntimeError("Production requires PostgreSQL")
     Base.metadata.create_all(bind=engine)
     for table in ("courses", "study_tasks"):
         if "owner_id" not in {column["name"] for column in inspect(engine).get_columns(table)}:
@@ -64,6 +71,9 @@ def init_db() -> None:
 
 def _ensure_study_task_columns() -> None:
     columns = {column["name"] for column in inspect(engine).get_columns("study_tasks")}
+    if "output_language" not in columns:
+        with engine.begin() as connection:
+            connection.execute(text("ALTER TABLE study_tasks ADD COLUMN output_language VARCHAR(2) NOT NULL DEFAULT 'en'"))
     missing_agent_job_id = "agent_job_id" not in columns
     missing_provider = "provider" not in columns
     missing_summary_point_count = "summary_point_count" not in columns

@@ -41,7 +41,7 @@ const server = createServer(async (req, res) => {
   }
 });
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
-const browser = await chromium.launch({ channel: "msedge", headless: true });
+const browser = await chromium.launch({ headless: true });
 const page = await browser.newPage({
   viewport: { width: 1440, height: 1000 },
   reducedMotion: "reduce",
@@ -124,7 +124,10 @@ await page.route("**/api/**", async (route) => {
       body: JSON.stringify({ detail: "Workspace temporarily unavailable" }),
     });
   }
-  if (path.endsWith("/auth/me")) {
+  if (path.endsWith("/materials")) body=[];
+  else if (path.endsWith("/quizzes")) body = [];
+  else if (path.includes("/quizzes/")) body = {number:1,latest:1,question_ids:["q1"],answers:method==="PUT"?{q1:{selection:1,correct:true,correct_index:1}}:{}};
+  else if (path.endsWith("/auth/me")) {
     body = signedIn
       ? { id: "user-1", name: "Alex Student", email: "alex@example.test" }
       : { detail: "Not authenticated" };

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, Integer, JSON, String, Text
+from sqlalchemy import UniqueConstraint, CheckConstraint, ForeignKeyConstraint, DateTime, ForeignKey, Integer, JSON, String, Text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 from backend.app.models.entities import TaskStatus, utc_now
@@ -31,6 +31,7 @@ class StudyTaskRecord(Base):
     course_id: Mapped[str | None] = mapped_column(ForeignKey("courses.id"), nullable=True, index=True)
     prompt: Mapped[str] = mapped_column(Text, default="", nullable=False)
     provider: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    output_language: Mapped[str] = mapped_column(String(2), default="en")
     summary_point_count: Mapped[int] = mapped_column(default=5, nullable=False)
     quiz_question_count: Mapped[int] = mapped_column(default=6, nullable=False)
     study_day_count: Mapped[int] = mapped_column(default=5, nullable=False)
@@ -88,3 +89,47 @@ class AuthAttemptRecord(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     client_hash: Mapped[str] = mapped_column(String(64), index=True, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True, nullable=False)
+
+
+class QuizAttempt(Base):
+    __tablename__ = "quiz_attempts"
+    __table_args__ = (CheckConstraint("number > 0"),)
+    task_id: Mapped[str] = mapped_column(ForeignKey("study_tasks.id", ondelete="CASCADE"), primary_key=True)
+    number: Mapped[int] = mapped_column(primary_key=True)
+    student_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+class QuizAnswer(Base):
+    __tablename__ = "quiz_answers"
+    __table_args__ = (
+        ForeignKeyConstraint(["task_id", "number"], ["quiz_attempts.task_id", "quiz_attempts.number"], ondelete="CASCADE"),
+        CheckConstraint("selection >= 0"),
+    )
+    task_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    number: Mapped[int] = mapped_column(primary_key=True)
+    question_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    topic: Mapped[str] = mapped_column(Text)
+    selection: Mapped[int]
+    correct: Mapped[bool]
+    answered_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, index=True)
+
+
+class MaterialRecord(Base):
+    __tablename__ = "materials"
+    __table_args__ = (
+        UniqueConstraint("course_id", "digest"),
+        UniqueConstraint("course_id", "name", "version"),
+    )
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    course_id: Mapped[str] = mapped_column(ForeignKey("courses.id"))
+    name: Mapped[str] = mapped_column(String(255))
+    version: Mapped[int]
+    digest: Mapped[str | None] = mapped_column(String(64))
+    pages: Mapped[list[str]] = mapped_column(JSON)
+
+
+class TaskMaterial(Base):
+    __tablename__ = "task_materials"
+    task_id: Mapped[str] = mapped_column(ForeignKey("study_tasks.id", ondelete="CASCADE"), primary_key=True)
+    material_id: Mapped[str] = mapped_column(ForeignKey("materials.id"), primary_key=True)

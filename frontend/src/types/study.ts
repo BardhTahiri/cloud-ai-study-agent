@@ -5,7 +5,7 @@ export type Course = {
   created_at: string;
 };
 
-export type StudyProvider = "free" | "codex";
+export type StudyProvider = "free" | "codex" | "offline";
 
 export type QuizQuestion = {
   question: string;
@@ -49,6 +49,7 @@ export type StudyTask = {
   course_id: string | null;
   prompt: string;
   provider: StudyProvider | null;
+  output_language?: "en" | "sq";
   summary_point_count: number;
   quiz_question_count: number;
   study_day_count: number;
@@ -68,6 +69,7 @@ export type StudyTaskPayload = {
   course_id?: string;
   prompt: string;
   provider: StudyProvider;
+  output_language?: "en" | "sq";
   summary_point_count: number;
   quiz_question_count: number;
   study_day_count: number;

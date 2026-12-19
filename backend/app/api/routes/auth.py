@@ -7,6 +7,7 @@ from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi.security import APIKeyCookie
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
@@ -50,7 +51,7 @@ def check_origin(request: Request) -> None:
     allowed = {settings.frontend_url.rstrip("/")}
     if settings.app_env != "production":
         allowed.update({"http://localhost:5173", "http://127.0.0.1:5173"})
-    if request.method not in {"GET", "HEAD", "OPTIONS"} and origin and origin.rstrip("/") not in allowed:
+    if request.method not in {"GET", "HEAD", "OPTIONS"} and (origin not in allowed and (origin is not None or request.headers.get("x-study-request") != "1")):
         raise HTTPException(403, "This origin is not allowed.")
 
 
@@ -67,7 +68,7 @@ def limit_auth_attempts(request: Request, db: Session = Depends(get_db)) -> None
     db.execute(delete(AuthAttemptRecord).where(AuthAttemptRecord.created_at < cutoff))
     count = db.scalar(select(func.count()).select_from(AuthAttemptRecord).where(
         AuthAttemptRecord.client_hash == client_hash, AuthAttemptRecord.created_at >= cutoff))
-    if count >= 30:
+    if count and count >= 30:
         db.rollback()
         raise HTTPException(429, "Too many sign-in attempts. Try again in 15 minutes.", headers={"Retry-After": "900"})
     db.add(AuthAttemptRecord(id=str(uuid4()), client_hash=client_hash, created_at=datetime.now(timezone.utc)))
@@ -78,9 +79,8 @@ def public_user(user: UserRecord) -> dict:
     return {"id": user.id, "name": user.name, "email": user.email}
 
 
-def get_current_user(request: Request, db: Session = Depends(get_db)) -> UserRecord:
+def get_current_user(request: Request, db: Session = Depends(get_db), token: str | None = Depends(APIKeyCookie(name=COOKIE, auto_error=False))) -> UserRecord:
     check_origin(request)
-    token = request.cookies.get(COOKIE, "")
     session = db.get(AuthSessionRecord, hashlib.sha256(token.encode()).hexdigest()) if token else None
     if not session or session.expires_at.replace(tzinfo=timezone.utc) <= datetime.now(timezone.utc):
         raise HTTPException(401, "Please sign in to continue.")

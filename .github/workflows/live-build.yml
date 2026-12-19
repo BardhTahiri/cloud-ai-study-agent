@@ -1,0 +1,28 @@
+name: Live Build
+on: workflow_call
+permissions:
+  contents: read
+jobs:
+  images:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Build and verify release images
+        run: |
+          docker build --build-arg REVISION="$TAG" -t "study-qa-web:$TAG" .
+          docker build --build-arg REVISION="$TAG" -f worker/Dockerfile.production -t "study-qa-agent:$TAG" .
+          python scripts/check_stack.py
+          mkdir release
+          cd release
+          docker image inspect --format '{{.Id}}' "study-qa-web:$TAG" "study-qa-agent:$TAG" > images.txt
+          docker save "study-qa-web:$TAG" "study-qa-agent:$TAG" | gzip > "$TAG.tar.gz"
+          sha256sum "$TAG.tar.gz" images.txt > SHA256SUMS
+        shell: bash
+      - uses: actions/upload-artifact@v7
+        with:
+          name: images-${{ github.sha }}
+          path: release
+          retention-days: 7

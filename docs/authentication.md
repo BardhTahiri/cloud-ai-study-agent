@@ -8,7 +8,9 @@ Start the backend with `uvicorn backend.app.main:app --reload` and the frontend 
 
 ## Database upgrade
 
-Backend startup creates the account, session and attempt tables and adds nullable `owner_id` columns to existing courses and study tasks. The PostgreSQL migration is `database/migrations/0005_add_authentication.sql`; take your normal database backup before applying schema updates.
+The explicit PostgreSQL migration service creates account, session and attempt tables and adds nullable `owner_id` columns to existing courses and study tasks. The original authentication migration is `database/migrations/0005_add_authentication.sql`; take your normal database backup before applying schema updates.
+
+Run python -m backend.app.db.migrate against a backed-up PostgreSQL database before starting the API. Compose runs this as a one-shot job. See [the runbook](release.md).
 
 Existing records remain intact and unowned. They are intentionally not exposed to any newly registered account. To recover a legacy workspace, an administrator must explicitly assign its courses and tasks to the intended user after checking ownership. No first-signup takeover or automatic claim is implemented.
 
@@ -17,7 +19,7 @@ Existing records remain intact and unowned. They are intentionally not exposed t
 - Passwords use PBKDF2-HMAC-SHA256, 600,000 iterations and individual random salts. Password length is 12 to 128 characters.
 - Sessions use 256-bit random tokens, stored only as SHA-256 hashes in the database. The browser receives an HttpOnly, SameSite=Lax cookie with a seven-day lifetime. Logout deletes the session; expired sessions are rejected server-side.
 - All course, task, upload, delete and extracted-image endpoints require authentication and enforce ownership. User data is filtered before cloud task synchronization.
-- Unsafe requests with an Origin header must match the configured frontend or a development origin. Credentials are included in frontend requests.
+- Unsafe requests with an Origin header must match the configured frontend or a development origin. Origin-less writes require X-Study-Request set to 1. Credentials are included in frontend requests.
 - Registration and login share a database-backed budget of 30 attempts per client IP in 15 minutes. The limiter does not trust arbitrary forwarding headers. Configure trusted proxy handling at the server boundary when deploying behind a proxy, and apply an edge rate limit for stronger concurrency protection.
 
 ## Deployment

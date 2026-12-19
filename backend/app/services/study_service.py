@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from typing import cast, Literal
 from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -35,7 +36,7 @@ def list_courses(db: Session, owner_id: str | None = None):
 
 def list_tasks(db: Session, owner_id: str | None = None):
     tasks = db.execute(select(StudyTaskRecord).where(StudyTaskRecord.owner_id == owner_id).order_by(StudyTaskRecord.created_at.desc())).scalars().all()
-    _sync_active_cloud_tasks(db, tasks)
+    _sync_active_cloud_tasks(db, list(tasks))
     return tasks
 
 
@@ -57,7 +58,7 @@ def delete_task(db: Session, task_id: str, owner_id: str | None = None) -> None:
     db.commit()
 
 
-def create_study_task(db: Session, payload: StudyTaskCreate, owner_id: str | None = None) -> StudyTaskRecord:
+def create_study_task(db: Session, payload: StudyTaskCreate, owner_id: str | None = None, *, commit: bool = True) -> StudyTaskRecord:
     course = db.get(CourseRecord, payload.course_id) if payload.course_id else None
     if payload.course_id and (course is None or course.owner_id != owner_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Course not found")
@@ -69,6 +70,7 @@ def create_study_task(db: Session, payload: StudyTaskCreate, owner_id: str | Non
         course_id=payload.course_id,
         prompt=payload.prompt,
         provider=payload.provider,
+        output_language=payload.output_language,
         summary_point_count=payload.summary_point_count,
         quiz_question_count=payload.quiz_question_count,
         study_day_count=payload.study_day_count,
@@ -82,8 +84,9 @@ def create_study_task(db: Session, payload: StudyTaskCreate, owner_id: str | Non
         updated_at=utc_now(),
     )
     db.add(task)
-    db.commit()
-    db.refresh(task)
+    if commit:
+        db.commit()
+        db.refresh(task)
     return task
 
 
@@ -204,7 +207,8 @@ def build_study_input(db: Session, task: StudyTaskRecord) -> StudyInput:
     return StudyInput(
         title=task.title,
         prompt=task.prompt,
-        provider=task.provider,
+        provider=cast(Literal["offline","free","codex"] | None,task.provider),
+        output_language=cast(Literal["en","sq"],task.output_language),
         summary_point_count=task.summary_point_count,
         quiz_question_count=task.quiz_question_count,
         study_day_count=task.study_day_count,

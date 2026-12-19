@@ -4,9 +4,9 @@ services:
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-cloud_ai_study_agent}
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-12345678}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run python scripts/setup.py}
     ports:
-      - "${POSTGRES_HOST_PORT:-5433}:5432"
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-5433}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -20,7 +20,7 @@ services:
     profiles: ["local-agent"]
     command: ["redis-server", "--appendonly", "yes"]
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     volumes:
       - redis_data:/data
     healthcheck:
@@ -44,6 +44,18 @@ services:
       redis:
         condition: service_healthy
 
+  migrate:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    command: ["python", "-m", "backend.app.db.migrate"]
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:?Run python scripts/setup.py}@postgres:5432/${POSTGRES_DB:-cloud_ai_study_agent}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   backend:
     build:
       context: .
@@ -53,7 +65,8 @@ services:
     environment:
       APP_ENV: ${APP_ENV:-development}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
-      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-12345678}@postgres:5432/${POSTGRES_DB:-cloud_ai_study_agent}
+      DATABASE_URL: postgresql://${APP_DB_USER:-${POSTGRES_USER:-postgres}}:${APP_DB_PASSWORD:-${POSTGRES_PASSWORD}}@postgres:5432/${POSTGRES_DB:-cloud_ai_study_agent}
+      MATERIAL_CONTAINER_SAS: ${MATERIAL_CONTAINER_SAS:-}
       LOCAL_STORAGE_PATH: /app/storage/uploads
       TASK_QUEUE_MODE: ${TASK_QUEUE_MODE:-local}
       TASK_QUEUE_FALLBACK_LOCAL: ${TASK_QUEUE_FALLBACK_LOCAL:-false}
@@ -63,8 +76,8 @@ services:
     volumes:
       - ./storage:/app/storage
     depends_on:
-      postgres:
-        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
 
   worker:
     profiles: ["local-agent"]
@@ -115,6 +128,7 @@ services:
     ports:
       - "5173:5173"
     environment:
+      VITE_OFFLINE_DEMO: ${VITE_OFFLINE_DEMO:-false}
       VITE_API_BASE_URL: http://localhost:8000/api
     depends_on:
       - backend

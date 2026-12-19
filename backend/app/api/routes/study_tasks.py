@@ -1,3 +1,8 @@
+from datetime import timedelta
+from sqlalchemy import select, func
+from backend.app.models.entities import utc_now
+from backend.app.core.config import settings
+from backend.app.db.models import StudyTaskRecord
 from typing import Literal
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, UploadFile
@@ -42,25 +47,38 @@ def delete_task(task_id: str, user: UserRecord = Depends(get_current_user), db: 
     study_service.delete_task(db, task_id, owner_id=user.id)
 
 
-@router.post("", response_model=StudyTaskResponse, status_code=202)
+def generation_budget(user: UserRecord = Depends(get_current_user), db: Session = Depends(get_db)) -> None:
+    if user.id is None:
+        return
+    db.scalar(select(UserRecord).where(UserRecord.id==user.id).with_for_update())
+    query = select(func.count()).select_from(StudyTaskRecord).where(StudyTaskRecord.owner_id==user.id)
+    if (db.scalar(query.where(StudyTaskRecord.status.in_(["pending","processing"]))) or 0) >= 3 or (
+        db.scalar(query.where(StudyTaskRecord.created_at>=utc_now()-timedelta(hours=1))) or 0) >= 20:
+        raise HTTPException(429,"Study package limit reached. Please try later.",headers={"Retry-After":"60"})
+
+
+@router.post("", response_model=StudyTaskResponse, status_code=202, dependencies=[Depends(generation_budget)], responses={429: {"description":"Generation budget reached"}})
 def create_task(
     payload: StudyTaskCreate,
     background_tasks: BackgroundTasks,
     user: UserRecord = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    if settings.app_env == "production" and payload.provider not in {"free","offline"}:
+        raise HTTPException(422, "Select a supported study mode.")
     task = study_service.create_study_task(db, payload, owner_id=user.id)
     dispatch_study_task(task, background_tasks, db)
     return task
 
 
-@router.post("/upload", response_model=StudyTaskResponse, status_code=202)
+@router.post("/upload", response_model=StudyTaskResponse, status_code=202, dependencies=[Depends(generation_budget)], responses={429: {"description":"Generation budget reached"}})
 async def create_task_from_upload(
     background_tasks: BackgroundTasks,
     file: UploadFile = File(...),
     title: str = Form(...),
     prompt: str = Form(default=""),
-    provider: Literal["free", "codex"] | None = Form(default=None),
+    provider: Literal["free", "codex", "offline"] | None = Form(default=None),
+    output_language: Literal["en","sq"] = Form(default="en"),
     summary_point_count: int = Form(default=5),
     quiz_question_count: int = Form(default=6),
     study_day_count: int = Form(default=5),
@@ -80,6 +98,7 @@ async def create_task_from_upload(
             course_id=course_id,
             prompt=prompt,
             provider=provider,
+            output_language=output_language,
             summary_point_count=summary_point_count,
             quiz_question_count=quiz_question_count,
             study_day_count=study_day_count,
@@ -91,6 +110,8 @@ async def create_task_from_upload(
     except ValidationError as exc:
         raise HTTPException(status_code=422, detail=exc.errors()) from exc
 
+    if settings.app_env == "production" and payload.provider not in {"free","offline"}:
+        raise HTTPException(422, "Select a supported study mode.")
     task = study_service.create_study_task(db, payload, owner_id=user.id)
     if material.images:
         try:

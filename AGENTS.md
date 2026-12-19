@@ -6,13 +6,13 @@
 
 ## Architecture & Configuration
 
-The default setup is hybrid: the frontend, backend, PostgreSQL database, and uploaded materials run locally, while Azure hosts the agent API, Celery worker, and Redis queue. Copy `.env.example` to `.env` for local configuration. Never commit `.env`, database passwords, Redis URLs, or LLM/API keys. Configure production credentials as Azure Container Apps secrets.
+The default setup is hybrid: the frontend, backend, PostgreSQL database, and uploaded materials run locally, while Azure hosts the agent API, Celery worker, and Redis queue. Run python scripts/setup.py for a new offline configuration. It preserves existing environments. Never commit `.env`, database passwords, Redis URLs, or LLM/API keys. Configure production credentials as Azure Container Apps secrets.
 
 ## Build, Test, and Development Commands
 
 - `python -m pip install -r backend/requirements-dev.txt` installs backend, worker, and test dependencies.
 - `uvicorn backend.app.main:app --reload` starts the local API.
-- From `frontend/`, run `npm install` and `npm run dev` to start Vite.
+- From `frontend/`, run `npm ci` and `npm run dev` to start Vite.
 - From `frontend/`, run `npm run build` to type-check and build the UI.
 - `docker compose up --build` starts the default hybrid stack.
 - `docker compose --profile local-agent up --build` also runs the agent services locally.
@@ -20,7 +20,7 @@ The default setup is hybrid: the frontend, backend, PostgreSQL database, and upl
 
 ## Coding Style & Naming Conventions
 
-Use four-space indentation and type hints in Python. Name modules and functions with `snake_case`, and classes and Pydantic models with `PascalCase`. In TypeScript, use two-space indentation, `PascalCase` for React components and types, and `camelCase` for variables and functions. Preserve surrounding style; no repository-wide formatter or linter is currently configured.
+Use four-space indentation and type hints in Python. Name modules and functions with `snake_case`, and classes and Pydantic models with `PascalCase`. In TypeScript, use two-space indentation, `PascalCase` for React components and types, and `camelCase` for variables and functions. Preserve surrounding style; run Ruff and frontend ESLint. Read START-CODEX.md and PLANS.md before continuing. Update the ledger at each checkpoint. PostgreSQL uses python -m backend.app.db.migrate before startup. Never point tests at an existing database. Run python scripts/check_stack.py --browser after local image builds as documented in README.
 
 ## Testing Guidelines
 

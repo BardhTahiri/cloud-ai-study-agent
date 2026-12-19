@@ -1,0 +1,36 @@
+name: Unit Tests
+on: workflow_call
+permissions:
+  contents: read
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        suite: [backend, worker]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: pip install -c constraints-linux.txt -r backend/requirements-dev.txt
+      - run: python -m pytest -q ${{ matrix.suite }}/tests --tb=short --cov=${{ matrix.suite }}/app --cov-report=xml
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: coverage-${{ matrix.suite }}
+          path: coverage.xml
+  react:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - run: npm ci && npm test -- --coverage
+        working-directory: frontend
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: coverage-react
+          path: frontend/coverage

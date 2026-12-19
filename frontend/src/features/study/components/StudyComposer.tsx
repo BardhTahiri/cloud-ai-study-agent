@@ -14,7 +14,12 @@ import {
   Zap,
 } from "lucide-react";
 
-import { createStudyTask, uploadStudyMaterial } from "../../../api/client";
+import { CourseMaterials } from "./CourseMaterials";
+import {
+  generateFromFiles,
+  createStudyTask,
+  uploadStudyMaterial,
+} from "../../../api/client";
 import type { Course, StudyProvider, StudyTask } from "../../../types/study";
 
 type StudyComposerProps = {
@@ -37,7 +42,10 @@ export function StudyComposer({
   const [prompt, setPrompt] = useState(
     "Focus on the most important concepts for exam preparation.",
   );
-  const [provider, setProvider] = useState<StudyProvider>("free");
+  const [language, setLanguage] = useState<"sq" | "en">("en");
+  const [provider, setProvider] = useState<StudyProvider>(
+    import.meta.env.VITE_OFFLINE_DEMO === "true" ? "offline" : "free",
+  );
   const [summaryPointCount, setSummaryPointCount] = useState(5);
   const [quizQuestionCount, setQuizQuestionCount] = useState(6);
   const [studyDayCount, setStudyDayCount] = useState(5);
@@ -48,8 +56,14 @@ export function StudyComposer({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
+  const [selection, setSelection] = useState<{ course: string; ids: string[] }>(
+    { course: "", ids: [] },
+  );
+  const [uploading, setUploading] = useState(false);
+  const selected = selection.course === courseId ? selection.ids : [];
   const hasSource =
-    sourceMode === "file" ? Boolean(file) : Boolean(materialText.trim());
+    selected.length > 0 ||
+    (sourceMode === "file" ? Boolean(file) : Boolean(materialText.trim()));
 
   function selectFile(nextFile: File | null) {
     if (nextFile && !/\.(pdf|txt)$/i.test(nextFile.name)) {
@@ -97,7 +111,11 @@ export function StudyComposer({
       );
       return;
     }
-    if (sourceMode === "text" && materialText.trim().length < 30) {
+    if (
+      !selected.length &&
+      sourceMode === "text" &&
+      materialText.trim().length < 30
+    ) {
       setError(
         "Add at least 30 characters of study material so your agent has enough context.",
       );
@@ -106,13 +124,24 @@ export function StudyComposer({
     setIsSubmitting(true);
     setError("");
     try {
-      const task =
-        sourceMode === "file" && file
+      const task = selected.length
+        ? await generateFromFiles(courseId, {
+            title: title.trim(),
+            prompt: prompt.trim(),
+            provider,
+            output_language: language,
+            summary_point_count: summaryPointCount,
+            quiz_question_count: quizQuestionCount,
+            study_day_count: studyDayCount,
+            materials: selected,
+          })
+        : sourceMode === "file" && file
           ? await uploadStudyMaterial({
               file,
               title: title.trim(),
               prompt: prompt.trim(),
               provider,
+              output_language: language,
               summaryPointCount,
               quizQuestionCount,
               studyDayCount,
@@ -122,6 +151,7 @@ export function StudyComposer({
               title: title.trim(),
               prompt: prompt.trim(),
               provider,
+              output_language: language,
               summary_point_count: summaryPointCount,
               quiz_question_count: quizQuestionCount,
               study_day_count: studyDayCount,
@@ -188,6 +218,7 @@ export function StudyComposer({
             <div className="select-wrap">
               <select
                 id="course"
+                disabled={uploading}
                 value={courseId}
                 onChange={(event) => onCourseChange(event.target.value)}
               >
@@ -202,7 +233,20 @@ export function StudyComposer({
             </div>
           </div>
 
-          <fieldset className="source-fieldset">
+          {courseId && (
+            <CourseMaterials
+              key={courseId}
+              course={courseId}
+              selected={selected}
+              change={(ids) => setSelection({ course: courseId, ids })}
+              pending={setUploading}
+            />
+          )}
+          <fieldset
+            className="source-fieldset"
+            hidden={!!selected.length}
+            disabled={!!selected.length}
+          >
             <legend>Your source material</legend>
             <div className="source-switch">
               <label className={sourceMode === "file" ? "selected" : ""}>
@@ -319,14 +363,36 @@ export function StudyComposer({
             </button>
           </fieldset>
 
+          <div className="field-group">
+            <label htmlFor="output-language">Practice language</label>
+            <div className="select-wrap">
+              <select
+                id="output-language"
+                value={language}
+                onChange={(event) =>
+                  setLanguage(event.target.value === "sq" ? "sq" : "en")
+                }
+              >
+                <option value="en">English</option>
+                <option value="sq">Shqip</option>
+              </select>
+              <ChevronDown size={15} aria-hidden="true" />
+            </div>
+          </div>
           <details className="output-settings">
             <summary>
               <SlidersHorizontal size={15} aria-hidden="true" />
               <span>
                 Fine-tune your package
                 <small>
-                  {provider === "free" ? "Groq Free" : "Codex"} ·{" "}
-                  {summaryPointCount} points · {quizQuestionCount} questions ·{" "}
+                  {provider === "offline"
+                    ? "Offline demo"
+                    : provider === "free"
+                      ? import.meta.env.VITE_HOSTED === "true"
+                        ? "AI generation"
+                        : "Groq Free"
+                      : "Codex"}{" "}
+                  · {summaryPointCount} points · {quizQuestionCount} questions ·{" "}
                   {studyDayCount} days
                 </small>
               </span>
@@ -398,49 +464,72 @@ export function StudyComposer({
                   Built around your time and your goals.
                 </p>
               </fieldset>
-              <fieldset className="provider-fieldset">
-                <legend>Choose your intelligence</legend>
-                <div className="provider-switch">
-                  <label
-                    className={`provider-option${provider === "free" ? " active" : ""}`}
-                  >
-                    <input
-                      className="visually-hidden"
-                      type="radio"
-                      name="provider"
-                      value="free"
-                      checked={provider === "free"}
-                      onChange={() => setProvider("free")}
-                    />
-                    <Zap size={17} aria-hidden="true" />
-                    <span>
-                      <strong>Groq Free</strong>
-                      <small>Fast · Quota limited</small>
-                    </span>
-                    <span className="radio-indicator" aria-hidden="true" />
-                  </label>
-                  <label
-                    className={`provider-option${provider === "codex" ? " active" : ""}`}
-                  >
-                    <input
-                      className="visually-hidden"
-                      type="radio"
-                      name="provider"
-                      value="codex"
-                      checked={provider === "codex"}
-                      onChange={() => setProvider("codex")}
-                    />
-                    <Bot size={17} aria-hidden="true" />
-                    <span>
-                      <strong>Codex</strong>
-                      <small>Subscription</small>
-                    </span>
-                    <span className="radio-indicator" aria-hidden="true" />
-                  </label>
-                </div>
-              </fieldset>
+              {import.meta.env.VITE_OFFLINE_DEMO !== "true" && (
+                <fieldset className="provider-fieldset">
+                  <legend>Practice mode</legend>
+                  <div className="provider-switch">
+                    <label className="provider-option">
+                      <input
+                        type="radio"
+                        name="provider"
+                        value="offline"
+                        checked={provider === "offline"}
+                        onChange={() => setProvider("offline")}
+                      />
+                      Offline demo
+                    </label>
+                    <label
+                      className={`provider-option${provider === "free" ? " active" : ""}`}
+                    >
+                      <input
+                        className="visually-hidden"
+                        type="radio"
+                        name="provider"
+                        value="free"
+                        checked={provider === "free"}
+                        onChange={() => setProvider("free")}
+                      />
+                      <Zap size={17} aria-hidden="true" />
+                      <span>
+                        <strong>
+                          {import.meta.env.VITE_HOSTED === "true"
+                            ? "AI generation"
+                            : "Groq Free"}
+                        </strong>
+                        <small>Fast · Quota limited</small>
+                      </span>
+                      <span className="radio-indicator" aria-hidden="true" />
+                    </label>
+                    {import.meta.env.VITE_HOSTED !== "true" && (
+                      <label
+                        className={`provider-option${provider === "codex" ? " active" : ""}`}
+                      >
+                        <input
+                          className="visually-hidden"
+                          type="radio"
+                          name="provider"
+                          value="codex"
+                          checked={provider === "codex"}
+                          onChange={() => setProvider("codex")}
+                        />
+                        <Bot size={17} aria-hidden="true" />
+                        <span>
+                          <strong>Codex</strong>
+                          <small>Subscription</small>
+                        </span>
+                        <span className="radio-indicator" aria-hidden="true" />
+                      </label>
+                    )}
+                  </div>
+                </fieldset>
+              )}
             </div>
           </details>
+          {provider === "offline" && (
+            <p className="field-hint">
+              Offline demo · Rule-based practice without an AI provider.
+            </p>
+          )}
         </fieldset>
 
         {error && (
@@ -453,7 +542,7 @@ export function StudyComposer({
           <button
             className="primary-button"
             type="submit"
-            disabled={isSubmitting}
+            disabled={isSubmitting || uploading}
           >
             {isSubmitting ? (
               <>

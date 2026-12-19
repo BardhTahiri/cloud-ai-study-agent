@@ -5,6 +5,7 @@ WORKDIR /app
 COPY backend/requirements.txt /app/backend/requirements.txt
 RUN pip install --no-cache-dir -r /app/backend/requirements.txt
 
+COPY database/migrations /app/database/migrations
 COPY backend /app/backend
 COPY worker /app/worker
 

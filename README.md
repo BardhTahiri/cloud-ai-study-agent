@@ -26,10 +26,10 @@ storage/uploads/     Local uploaded files; ignored by Git
 
 ## Start the Application
 
-Create the local configuration once:
+Create an offline demo configuration once. Existing .env files are preserved. Fresh installs generate local secrets and a separate runtime role. Back up existing databases first and read [migration and release instructions](docs/release.md).
 
 ```powershell
-Copy-Item .env.example .env
+python scripts/setup.py
 ```
 
 For the deployed Azure agent, set these values in `.env`:
@@ -71,9 +71,9 @@ docker compose --profile local-agent exec worker codex login status
 
 ## Agent Providers
 
-Each task selects **Groq Free** or **Codex Subscription** in the UI. The worker keeps both configured, so switching does not require a deployment. Requests from older clients that omit `provider` may still use `LLM_BASE_URL`; an empty value selects the deterministic offline generator.
+The local development workspace supports an explicitly labeled offline demo and live providers. In hybrid development each task can select **Groq Free** or **Codex Subscription** in the UI. The worker keeps both configured, so switching does not require a deployment. Requests from older clients that omit `provider` may still use `LLM_BASE_URL`; an empty value selects the deterministic offline generator.
 
-Configured providers do not silently fall back to offline output. Azure retries temporary failures every five minutes for about 24 hours by default. Results remain in Redis for seven days and are copied to PostgreSQL when the local app reconnects.
+Configured providers do not silently fall back to offline output. The updated worker retries temporary failures with bounded exponential delays. Results remain in Redis for seven days and are copied to PostgreSQL when the local app reconnects.
 
 PDF figure requests belong in **Learning goal / specifications**, for example: `Include the 3 most important diagrams about scheduling.` Only embedded raster images can be extracted; scanned pages and vector-only drawings may have no extractable figures.
 
@@ -83,8 +83,10 @@ PDF figure requests belong in **Learning goal / specifications**, for example: `
 python -m pip install -r backend/requirements-dev.txt
 python -m pytest -q
 cd frontend
-npm install
+npm ci
 npm run build
 ```
+
+For saved attempts, retries, PDF versions and citation limitations see [Practice and course sources](docs/practice.md). For the full local and GitHub checks see [release and recovery](docs/release.md). Progress and open gates are tracked in [PLANS.md](PLANS.md).
 
 See [infra/azure/README.md](infra/azure/README.md) for Azure maintenance and [docs/architecture.md](docs/architecture.md) for the runtime flow.

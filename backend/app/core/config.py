@@ -18,6 +18,7 @@ class Settings:
     app_env: str = os.getenv("APP_ENV", "development")
     frontend_url: str = os.getenv("FRONTEND_URL", "http://localhost:5173")
     database_url: str = os.getenv("DATABASE_URL", "sqlite:///./storage/cloud_ai_study_agent.db")
+    material_container_sas: str = os.getenv("MATERIAL_CONTAINER_SAS", "")
     local_storage_path: str = os.getenv("LOCAL_STORAGE_PATH", "./storage/uploads")
     task_queue_mode: str = os.getenv("TASK_QUEUE_MODE", "local").strip().lower()
     task_queue_fallback_local: bool = _env_bool("TASK_QUEUE_FALLBACK_LOCAL", True)

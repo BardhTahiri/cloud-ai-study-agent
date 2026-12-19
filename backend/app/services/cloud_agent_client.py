@@ -43,6 +43,8 @@ class CloudAgentClient:
 
     def get_job(self, job_id: str) -> CloudAgentJob:
         payload = self._request("GET", f"/jobs/{job_id}")
+        if payload.get("job_id", job_id) != job_id:
+            raise CloudAgentError("Mismatched cloud job ID.")
         job_status = payload.get("status")
         if job_status not in {"pending", "processing", "completed", "failed"}:
             raise CloudAgentError("The cloud agent returned an unknown job status.")
@@ -75,7 +77,7 @@ class CloudAgentClient:
             response.raise_for_status()
             payload = response.json()
         except (httpx.HTTPError, ValueError) as exc:
-            raise CloudAgentError(f"Could not communicate with the cloud agent: {exc}") from exc
+            raise CloudAgentError("Could not communicate with the cloud agent.") from exc
 
         if not isinstance(payload, dict):
             raise CloudAgentError("The cloud agent returned an invalid response.")

@@ -1,0 +1,54 @@
+# Disposable integration stack. No external services, mounts or credentials.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: ${CHECK_PASSWORD:?}
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 2s
+      retries: 30
+  queue:
+    image: redis:7-alpine
+  migrate:
+    image: study-qa-web:${TAG:-local}
+    command: ["python", "-m", "backend.app.db.migrate"]
+    environment:
+      DATABASE_URL: postgresql://postgres:${CHECK_PASSWORD}@db/postgres
+      APP_DB_PASSWORD: ${CHECK_RUNTIME:?}
+    depends_on:
+      db:
+        condition: service_healthy
+  agent:
+    image: study-qa-agent:${TAG:-local}
+    environment: &agent
+      REDIS_URL: redis://queue:6379/0
+      AGENT_API_KEY: ${CHECK_KEY:?}
+    depends_on: [queue]
+  worker:
+    image: study-qa-agent:${TAG:-local}
+    environment: *agent
+    command: ["celery","-A","worker.app.celery_app:celery_app","worker","--concurrency=1","--loglevel=WARNING"]
+    depends_on: [queue]
+  web:
+    image: study-qa-web:${TAG:-local}
+    environment:
+      APP_ENV: integration
+      DATABASE_URL: postgresql://study_runtime:${CHECK_RUNTIME}@db/postgres
+      TASK_QUEUE_MODE: cloud
+      TASK_QUEUE_FALLBACK_LOCAL: 'false'
+      AGENT_BASE_URL: http://agent:8010
+      AGENT_API_KEY: ${CHECK_KEY}
+      FRONTEND_URL: http://127.0.0.1:4179
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      agent:
+        condition: service_started
+      worker:
+        condition: service_started
+    ports: ["127.0.0.1:4179:8000"]
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request as u;u.urlopen('http://localhost:8000/ready')"]
+      interval: 3s
+      retries: 30

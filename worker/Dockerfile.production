@@ -1,0 +1,15 @@
+FROM python:3.12.12-slim-bookworm AS dependencies
+COPY worker/requirements.txt /tmp/
+COPY constraints-linux.txt /tmp/
+RUN pip install --no-cache-dir -c /tmp/constraints-linux.txt --prefix=/install -r /tmp/requirements.txt
+
+FROM python:3.12.12-slim-bookworm
+COPY --from=dependencies /install /usr/local
+WORKDIR /app
+COPY worker/app worker/app
+ARG REVISION=local
+ENV APP_REVISION=$REVISION PYTHONPATH=/app
+RUN groupadd -g 10001 study && useradd -r -u 10001 -g study study
+USER study
+EXPOSE 8010
+CMD ["uvicorn","worker.app.api:app","--host","0.0.0.0","--port","8010"]

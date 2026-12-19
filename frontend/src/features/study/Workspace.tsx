@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { Brand } from "../../shared/ui/StudyPreview";
+import { RecentPractice } from "./components/RecentPractice";
 import { StudyComposer } from "./components/StudyComposer";
 import { TaskResult } from "./components/TaskResult";
 import { PackageLibrary } from "./components/PackageLibrary";
@@ -185,6 +186,7 @@ export function Workspace({
               </div>
             ))}
           </div>
+          {view === "studio" && <RecentPractice />}
           <div className="studio-layout">
             <StudyComposer
               courses={data.courses}
@@ -255,7 +257,7 @@ export function Workspace({
                   id="new-course"
                   required
                   minLength={2}
-                  maxLength={255}
+                  maxLength={120}
                   placeholder="e.g. Distributed systems"
                   value={courseName}
                   onChange={(e) => setCourseName(e.target.value)}

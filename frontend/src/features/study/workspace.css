@@ -940,3 +940,22 @@
     padding: 12px 8px;
   }
 }
+
+.recent-practice { margin-bottom: 28px; }
+.recent-practice h2 { font-size: 18px; margin: 0 0 10px; }
+.recent-practice a, .attempt-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
+.recent-practice a { justify-content: space-between; padding: 16px 0; border-bottom: 1px solid #344054; text-decoration: none; color: #97baff; font-size: 14px; }
+.recent-practice strong, .recent-practice small { display: block; overflow-wrap: anywhere; color: #f4f7ff; }
+.recent-practice small { margin-top: 6px; color: #b4c0d4; font-size: 13px; }
+.study-console .quiz-progress .text-button { min-height: 44px; }
+.attempt-actions button { min-height: 44px; background: transparent; border: none; color: #9ec1ff; cursor: pointer; padding: 0; }
+.attempt-actions button:hover, .recent-practice a:hover { text-decoration: underline; }
+.study-console .quiz-progress { flex-wrap: wrap; gap: 8px; }
+.study-console .quiz-option:disabled { cursor: default; opacity: 1; }
+
+.course-materials { padding: 16px; border: 1px solid var(--console-line); border-radius: 12px; min-width: 0; overflow-wrap:anywhere; }
+.course-materials input[type=file] { display:block; margin:10px 0; max-width:100%; }
+.course-file { display:flex; gap:8px; align-items:center; justify-content:space-between; border-top:1px solid var(--console-line); }
+.course-file label { min-width:0; padding:12px 0; }
+.course-file small,.study-console .source-ref { display:block; margin-top:8px; color:#addaff; overflow-wrap:anywhere; }
+.course-materials button { color:#a9cbff; background:transparent; border:0; min-height:44px; }

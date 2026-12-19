@@ -76,7 +76,8 @@ def sentence_score(sentence: str, topics: list[str], prompt: str = "") -> int:
 
 
 def select_key_sentences(text: str, topics: list[str], prompt: str = "", limit: int = 5) -> list[str]:
-    sentences = split_sentences(text)
+    # Do not join a page heading with a sentence on the next page.
+    sentences = list(dict.fromkeys(sentence for page in text.split("\n\n") for sentence in split_sentences(page)))
     if not sentences:
         return [normalize_text(text)[:500]] if text.strip() else []
 

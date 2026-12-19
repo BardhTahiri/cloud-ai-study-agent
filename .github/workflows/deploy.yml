@@ -1,0 +1,132 @@
+name: Deploy
+on: workflow_call
+permissions:
+  contents: read
+  packages: write
+  id-token: write
+concurrency:
+  group: study-release
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment: release
+    outputs:
+      web: ${{ steps.publish.outputs.web }}
+      agent: ${{ steps.publish.outputs.agent }}
+    steps:
+      - uses: actions/checkout@v6
+      - run: test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+      - uses: actions/download-artifact@v8
+        with:
+          name: images-${{ github.sha }}
+          path: release
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - id: publish
+        working-directory: release
+        env:
+          ACR: ${{ vars.ACR }}
+          TOKEN: ${{ github.token }}
+        run: |
+          sha256sum -c SHA256SUMS
+          docker load -i "$GITHUB_SHA.tar.gz"
+          docker image inspect --format '{{.Id}}' "study-qa-web:$GITHUB_SHA" "study-qa-agent:$GITHUB_SHA" | diff images.txt -
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          az acr login -n "$ACR"
+          publish() {
+            docker tag "study-qa-$1:$GITHUB_SHA" "$2:$GITHUB_SHA"
+            docker push "$2:$GITHUB_SHA"
+            digest=$(docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$2:$GITHUB_SHA" | grep -F "$2@sha256:")
+            echo "$1=$digest" >> "$GITHUB_OUTPUT"
+          }
+          publish web "ghcr.io/${GITHUB_REPOSITORY,,}/web"
+          publish agent "$ACR.azurecr.io/cloud-ai-agent"
+  staging:
+    needs: [publish]
+    runs-on: ubuntu-latest
+    environment: staging
+    timeout-minutes: 65
+    permissions:
+      contents: read
+      packages: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+      - run: test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Promote verified images
+        env:
+          TOKEN: ${{ github.token }}
+          WEB_IMAGE: ${{ needs.publish.outputs.web }}
+          AGENT_IMAGE: ${{ needs.publish.outputs.agent }}
+          AZURE_GROUP: ${{ vars.AZURE_GROUP }}
+          AZURE_WORKER: ${{ vars.AZURE_WORKER }}
+          AZURE_API: ${{ vars.AZURE_API }}
+          WEB_ORIGIN: ${{ vars.WEB_ORIGIN }}
+          RELEASE_SHA: ${{ github.sha }}
+          RENDER_SERVICE_ID: ${{ vars.RENDER_SERVICE_ID }}
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL }}
+          SMOKE_EMAIL: ${{ secrets.SMOKE_EMAIL }}
+          SMOKE_PASSWORD: ${{ secrets.SMOKE_PASSWORD }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          test -n "$RENDER_API_KEY" && test -n "$DATABASE_URL" && test -n "$SMOKE_EMAIL" && test -n "$SMOKE_PASSWORD" || exit 1
+          python scripts/deploy.py
+          printf '%s\n' "$RELEASE_SHA" "$WEB_IMAGE" "$AGENT_IMAGE" > verified.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: verified-staging-${{ github.sha }}
+          path: verified.txt
+          retention-days: 90
+  production:
+    needs: [publish, staging]
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 65
+    permissions:
+      contents: read
+      packages: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+      - run: test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Promote verified images
+        env:
+          TOKEN: ${{ github.token }}
+          WEB_IMAGE: ${{ needs.publish.outputs.web }}
+          AGENT_IMAGE: ${{ needs.publish.outputs.agent }}
+          AZURE_GROUP: ${{ vars.AZURE_GROUP }}
+          AZURE_WORKER: ${{ vars.AZURE_WORKER }}
+          AZURE_API: ${{ vars.AZURE_API }}
+          WEB_ORIGIN: ${{ vars.WEB_ORIGIN }}
+          RELEASE_SHA: ${{ github.sha }}
+          RENDER_SERVICE_ID: ${{ vars.RENDER_SERVICE_ID }}
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL }}
+          SMOKE_EMAIL: ${{ secrets.SMOKE_EMAIL }}
+          SMOKE_PASSWORD: ${{ secrets.SMOKE_PASSWORD }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          test -n "$RENDER_API_KEY" && test -n "$DATABASE_URL" && test -n "$SMOKE_EMAIL" && test -n "$SMOKE_PASSWORD" || exit 1
+          python scripts/deploy.py
+          printf '%s\n' "$RELEASE_SHA" "$WEB_IMAGE" "$AGENT_IMAGE" > verified.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: verified-production-${{ github.sha }}
+          path: verified.txt
+          retention-days: 90
