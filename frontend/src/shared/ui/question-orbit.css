@@ -1,0 +1,159 @@
+.question-map {
+  --orbit-accent: #a5e1ff;
+  --orbit-ink: #03162a;
+  --orbit-edge: #78bafb;
+  --orbit-surface: #0b1626;
+  --orbit-done: #205385;
+  --orbit-path: #567592;
+  --orbit-caption: #b4d5f1;
+  --orbit-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  width: 100%;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+  container-type: inline-size;
+}
+.question-orbit {
+  aspect-ratio: 600/480;
+  width: 100%;
+  position: relative;
+  isolation: isolate;
+}
+.question-orbit .light-field,
+.orbit-path {
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+}
+.question-orbit .light-field {
+  width: 133.333%;
+  height: auto;
+  left: -16.666%;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.orbit-path {
+  width: 100%;
+  inset: 0;
+  stroke: var(--orbit-path);
+}
+.orbit-path path,
+.orbit-path ellipse:not([stroke-dasharray]) {
+  stroke: var(--orbit-edge);
+  stroke-width: 1.3;
+}
+.question-orbit > button,
+.orbit-pager button {
+  background: transparent;
+  border: 0;
+  color: var(--text);
+  padding: 0;
+}
+.question-orbit .orbit-center {
+  position: absolute;
+  inset: 29% 34%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  text-align: center;
+}
+button.orbit-center span {
+  font: 500 clamp(0.625rem, 2cqi, 0.75rem)/1.4 var(--font-mono);
+  color: var(--orbit-caption);
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+button.orbit-center span:last-child {
+  text-transform: none;
+  letter-spacing: 0.03em;
+  font-size: clamp(0.6875rem, 2.5cqi, 0.875rem);
+}
+button.orbit-center strong {
+  font: 475 clamp(2rem, 12cqi, 4.625rem)/1 var(--font-text);
+  letter-spacing: -0.038em;
+  margin: 6px 2px -4px 0;
+  font-variant-numeric: tabular-nums;
+}
+.question-orbit .orbit-dot {
+  position: absolute;
+  width: clamp(40px, 14cqi, 46px);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+.orbit-dot span {
+  display: grid;
+  place-items: center;
+  width: clamp(26px, 6cqi, 31px);
+  aspect-ratio: 1;
+  font: 510 clamp(0.6875rem, 2.5cqi, 0.8125rem)/1 var(--font-mono);
+  border-radius: 50%;
+  background: var(--orbit-surface);
+  color: var(--text-secondary);
+  border: 1px solid var(--orbit-path);
+}
+.orbit-dot[data-answered="true"] span {
+  background: var(--orbit-done);
+  color: var(--text);
+  border-color: var(--orbit-edge);
+}
+.orbit-dot[aria-current="step"] span {
+  width: clamp(32px, 7cqi, 38px);
+  color: var(--orbit-ink);
+  background: var(--orbit-accent);
+  border-color: var(--text);
+  box-shadow:
+    0 0 0 5px #93ceff22,
+    0 0 24px #4bafff80;
+  font-size: clamp(0.8125rem, 2.6cqi, 0.9375rem);
+  font-weight: 640;
+}
+.orbit-pager {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  align-items: center;
+  font: 500 0.8125rem var(--font-text);
+  color: var(--text-secondary);
+}
+.orbit-pager button {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+}
+.orbit-pager button:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+.question-map :focus-visible {
+  outline: 2px solid var(--orbit-accent);
+  outline-offset: 1px;
+}
+@media (hover: hover) {
+  .orbit-dot:hover span {
+    color: var(--orbit-ink);
+    background: var(--orbit-accent);
+  }
+  button.orbit-center:hover strong,
+  .orbit-pager button:enabled:hover {
+    color: var(--orbit-accent);
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .orbit-dot span {
+    transition:
+      transform 180ms var(--orbit-ease),
+      color 160ms,
+      background-color 160ms;
+  }
+  .orbit-dot:hover span {
+    transform: scale(1.13);
+  }
+  .orbit-dot:active span {
+    transform: scale(0.97);
+  }
+}

@@ -37,6 +37,27 @@ type TaskResultProps = {
 
 type ResultTab = "overview" | "summary" | "quiz" | "plan";
 
+type ReaderSection = {
+  tab: ResultTab;
+  question?: number | "resume";
+};
+
+function linkedSection(taskId?: string): ReaderSection {
+  const [view, id, tab, question] = location.hash.split("/");
+  if (
+    !taskId ||
+    view !== "#package" ||
+    id !== encodeURIComponent(taskId) ||
+    tab !== "quiz"
+  )
+    return { tab: "overview" };
+
+  return {
+    tab: "quiz",
+    question: /^[1-9]\d*$/.test(question) ? Number(question) : "resume",
+  };
+}
+
 const resultTabs: Array<{
   id: ResultTab;
   label: string;
@@ -69,11 +90,20 @@ export function TaskResult({ task, isLoading = false }: TaskResultProps) {
       active = false;
     };
   }, [sourceTask]);
-  const [activeTab, setActiveTab] = useState<ResultTab>("overview");
+  const [{ tab: activeTab, question }, setSection] = useState(() =>
+    linkedSection(task?.id),
+  );
 
   useEffect(() => {
-    setActiveTab(location.hash.endsWith("/quiz") ? "quiz" : "overview");
+    const followLink = () => setSection(linkedSection(task?.id));
+    followLink();
+    window.addEventListener("hashchange", followLink);
+    return () => window.removeEventListener("hashchange", followLink);
   }, [task?.id]);
+
+  function setActiveTab(tab: ResultTab) {
+    if (activeTab !== tab) setSection({ tab });
+  }
 
   function handleTabKeyDown(
     event: KeyboardEvent<HTMLButtonElement>,
@@ -578,13 +608,18 @@ export function TaskResult({ task, isLoading = false }: TaskResultProps) {
               {task.result.quiz.length} questions
             </span>
           </div>
-          <PracticeQuiz
-            key={task.id}
-            id={task.id}
-            language={task.output_language}
-            sources={sources}
-            questions={task.result.quiz}
-          />
+          {task.result.quiz.length ? (
+            <PracticeQuiz
+              key={`${task.id}/${question ?? "tab"}`}
+              id={task.id}
+              language={task.output_language}
+              sources={sources}
+              questions={task.result.quiz}
+              startAt={question}
+            />
+          ) : (
+            <p role="status">This package has no practice questions.</p>
+          )}
         </section>
       )}
 

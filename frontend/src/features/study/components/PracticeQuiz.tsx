@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { AlertTriangle, Check, CheckCircle2, RotateCcw, X } from "lucide-react";
 import { Citation } from "./CourseMaterials";
 import {
@@ -14,17 +14,23 @@ export function PracticeQuiz({
   questions,
   sources,
   language = "en",
+  startAt,
 }: {
   id: string;
   questions: QuizQuestion[];
   language?: "en" | "sq";
   sources?: Record<string, Evidence>;
+  startAt?: number | "resume";
 }) {
   const sq = language === "sq";
   const [attempt, setAttempt] = useState<Attempt>();
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
   const [mistakes, filter] = useState(false);
+  const headingId = useId();
+  const progress = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const followedLink = useRef(false);
   async function load(action: Promise<Attempt>) {
     setBusy(true);
     setError("");
@@ -41,6 +47,30 @@ export function PracticeQuiz({
   useEffect(() => {
     void load(getAttempt(id));
   }, [id]);
+  useEffect(() => {
+    // Follow the link once, after saved answers arrive. A save or retry must
+    // leave the student at the question they are working on.
+    if (
+      startAt === undefined ||
+      followedLink.current ||
+      !attempt ||
+      busy ||
+      error
+    )
+      return;
+    const index =
+      typeof startAt === "number" &&
+      Number.isInteger(startAt) &&
+      startAt >= 1 &&
+      startAt <= questions.length
+        ? startAt - 1
+        : attempt.question_ids.findIndex((key) => !attempt.answers[key]);
+    const target = index < 0 ? progress.current : list.current?.children[index];
+    if (!(target instanceof HTMLElement)) return;
+    followedLink.current = true;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: "start" });
+  }, [startAt, attempt, busy, error, questions.length]);
   if (error)
     return (
       <div role="alert" className="console-error">
@@ -67,7 +97,7 @@ export function PracticeQuiz({
   }
   return (
     <>
-      <div className="quiz-progress" role="status">
+      <div ref={progress} className="quiz-progress" role="status" tabIndex={-1}>
         <span>
           Attempt {number} · {saved.length} of {questions.length} answered ·{" "}
           {saved.length - missed} correct{" "}
@@ -120,8 +150,8 @@ export function PracticeQuiz({
             onClick={() => {
               filter(false);
               requestAnimationFrame(() =>
-                document
-                  .querySelector<HTMLButtonElement>(
+                list.current
+                  ?.querySelector<HTMLButtonElement>(
                     ".quiz-option:not(:disabled)",
                   )
                   ?.focus(),
@@ -132,7 +162,7 @@ export function PracticeQuiz({
           </button>
         )}
       </div>
-      <div className="quiz-list">
+      <div ref={list} className="quiz-list">
         {questions.map((question, questionIndex) => {
           const options = question.options?.length
             ? question.options
@@ -145,12 +175,19 @@ export function PracticeQuiz({
           const isCorrect = answer?.correct;
 
           return (
-            <article key={key} className="quiz-card">
+            <article
+              key={key}
+              className="quiz-card"
+              tabIndex={-1}
+              aria-labelledby={`${headingId}-${questionIndex}`}
+            >
               <div className="quiz-question-heading">
                 <span>{String(questionIndex + 1).padStart(2, "0")}</span>
                 <div>
                   <small>{question.topic}</small>
-                  <h4>{question.question.replace(/^\d+\.\s+/, "")}</h4>
+                  <h4 id={`${headingId}-${questionIndex}`}>
+                    {question.question.replace(/^\d+\.\s+/, "")}
+                  </h4>
                 </div>
               </div>
               <div className="quiz-options">

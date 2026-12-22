@@ -20,7 +20,7 @@ export function Brand({ onClick }: { onClick: () => void }) {
         <i />
       </span>
       <span>
-        Cloud<span className="portal-brand-sub">Study Agent</span>
+        Cloud{" "}<span className="portal-brand-sub">Study Agent</span>
       </span>
     </button>
   );

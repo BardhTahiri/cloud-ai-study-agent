@@ -1,3 +1,11 @@
+# Immersive studio and landing page · 20 December 2026
+
+The selected direction gives the active quiz the largest type and uses the blue orbit to navigate questions. Newsreader italics mark section headings. On phones the current title, progress and primary action stay together above the recent list. First-time students see a package action.
+
+The Impeccable review led to three changes. Mobile visitors can jump directly to the new sections, the sample action disappears when the student has entered notes or chosen a file, and the create shortcut opens a focused composer while preserving the draft.
+
+Playwright captured the same test account before and after at 1440 × 900 and 390 × 844. The local gallery at `.taste-skill/immersive/comparison.html` includes full-page captures and interaction details. Git ignores these files. Chromium checks covered 320–1440 px, keyboard navigation and reduced motion. Axe reported no violations on the tested landing, empty studio and populated studio views at desktop and mobile sizes. Physical devices and Safari still need review.
+
 # Impeccable landing amplification ? 20 November 2026
 
 Expanded the opening into a large two-column headline/product composition and added a scroll-controlled, sticky source ? cloud ? study-package sequence. Buttons expose the same three stages to keyboard users. Phones and reduced-motion users receive a compact, manually controlled workflow. No new runtime dependencies were added. The previous silk shader and unrelated text-reveal effects are no longer mounted on this landing page; this request's focal motion explains the cloud request instead.
