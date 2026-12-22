@@ -184,7 +184,7 @@ export function StudyComposer({
         </span>
         <div>
           <h2 id="composer-heading">Start with your material</h2>
-          <p>A few inputs. A whole new perspective.</p>
+          <p>Upload a PDF or TXT file, or paste notes.</p>
         </div>
         <span className="panel-step">01</span>
       </header>
@@ -205,7 +205,7 @@ export function StudyComposer({
               id="package-title"
               value={title}
               onChange={(event) => setTitle(event.target.value)}
-              placeholder="e.g. Cloud computing essentials"
+              placeholder="e.g. CPU scheduling"
               required
               minLength={2}
               maxLength={160}
@@ -298,11 +298,11 @@ export function StudyComposer({
                     )}
                   </span>
                   <strong>
-                    {file ? file.name : "Drop your next big idea here"}
+                    {file ? file.name : "Drop a PDF or TXT file here"}
                   </strong>
                   <span>
                     {file ? (
-                      `${(file.size / 1024).toFixed(1)} KB · Ready to transform`
+                      `${(file.size / 1024).toFixed(1)} KB · Ready to upload`
                     ) : (
                       <>
                         or <span className="browse-link">browse files</span> to
@@ -310,7 +310,7 @@ export function StudyComposer({
                       </>
                     )}
                   </span>
-                  <small>PDF or TXT · One file per package</small>
+                  <small>Choose a course to use multiple PDFs.</small>
                 </label>
                 <input
                   ref={fileInput}
@@ -353,14 +353,16 @@ export function StudyComposer({
                 </span>
               </div>
             )}
-            <button
-              className="sample-button"
-              type="button"
-              onClick={loadSample}
-            >
-              <Sparkles size={12} aria-hidden="true" /> Just exploring? Try
-              sample material <ArrowRight size={12} aria-hidden="true" />
-            </button>
+            {!materialText && !file && (
+              <button
+                className="sample-button"
+                type="button"
+                onClick={loadSample}
+              >
+                <Sparkles size={12} aria-hidden="true" /> Just exploring? Try
+                sample material <ArrowRight size={12} aria-hidden="true" />
+              </button>
+            )}
           </fieldset>
 
           <div className="field-group">
@@ -561,8 +563,8 @@ export function StudyComposer({
             )}
           </button>
           <p>
-            <span className="submit-dot" aria-hidden="true" /> One source. A
-            summary, a quiz, and a plan.
+            <span className="submit-dot" aria-hidden="true" /> Includes a
+            summary, a quiz and a study plan.
           </p>
         </div>
       </form>

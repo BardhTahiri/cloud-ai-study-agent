@@ -52,7 +52,12 @@ try {
   await page.getByRole("button", { name: "Sign out" }).click();
   await page.waitForURL((url) => !url.pathname.startsWith("/workspace"));
   await account(false);
+  // The saved first answer must remain reachable, and resume must skip it.
+  await page.getByRole("button", {name:"Question 1, answered",exact:true}).click();
+  await expect(page.locator(".quiz-card").first()).toBeFocused();
+  await page.getByRole("button", {name:"Study studio",exact:true}).click();
   await page.getByRole("link", { name: /Continue studying/ }).click();
+  await expect(page.locator(".quiz-card").nth(1)).toBeFocused();
   await expect(page.locator(".feedback")).toHaveCount(1);
   for (const width of [390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });

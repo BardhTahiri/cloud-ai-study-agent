@@ -16,6 +16,7 @@ def test_private_blob_lifecycle(monkeypatch):
     )
     key = str(uuid4())
     reply = connection.getresponse.return_value
+    reply.read.return_value = b""
     reply.status = 201
     storage.store(key, b"pdf")
     assert connection.request.call_args.args[3]["x-ms-blob-type"] == "BlockBlob"

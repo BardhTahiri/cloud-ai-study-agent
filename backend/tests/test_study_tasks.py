@@ -1,10 +1,5 @@
-import os
 from io import BytesIO
 from pathlib import Path
-
-os.environ["DATABASE_URL"] = "sqlite:///./storage/test_cloud_ai_study_agent.db"
-os.environ["TASK_QUEUE_MODE"] = "local"
-os.environ["LLM_BASE_URL"] = ""
 
 from backend.app.main import app
 from backend.app.api.routes import study_tasks as study_task_routes

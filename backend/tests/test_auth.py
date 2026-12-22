@@ -1,9 +1,5 @@
-import os
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
-
-os.environ["DATABASE_URL"] = "sqlite:///./storage/test_cloud_ai_study_agent.db"
-os.environ["TASK_QUEUE_MODE"] = "local"
 
 from fastapi.testclient import TestClient
 from sqlalchemy import select

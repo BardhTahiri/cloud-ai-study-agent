@@ -2,13 +2,10 @@ import { useEffect, useState } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
-  BookOpen,
-  Command,
   FolderOpen,
-  Layers3,
   LogOut,
   Plus,
-  Sparkles,
+  Search,
   X,
 } from "lucide-react";
 import { Brand } from "../../shared/ui/StudyPreview";
@@ -19,15 +16,15 @@ import { PackageLibrary } from "./components/PackageLibrary";
 import { useStudyWorkspace } from "./hooks/useStudyWorkspace";
 import type { StudyTask } from "../../types/study";
 
-type View = "studio" | "library" | "courses" | "package";
+type View = "studio" | "library" | "courses" | "package" | "create";
 const views = [
-  { id: "studio", label: "Study studio", icon: Command },
-  { id: "library", label: "My library", icon: Layers3 },
-  { id: "courses", label: "Courses", icon: FolderOpen },
+  { id: "studio", label: "Study studio" },
+  { id: "library", label: "My library" },
+  { id: "courses", label: "Courses" },
 ] as const;
 function currentView(): View {
   const value = window.location.hash.slice(1).split("/")[0];
-  return ["studio", "library", "courses", "package"].includes(value)
+  return ["studio", "library", "courses", "package", "create"].includes(value)
     ? (value as View)
     : "studio";
 }
@@ -45,7 +42,14 @@ export function Workspace({
     const changed = () => {
       setView(currentView());
       const id = window.location.hash.split("/")[1];
-      if (id) data.setSelectedTaskId(decodeURIComponent(id));
+      if (id && currentView() === "package") {
+        try {
+          data.setSelectedTaskId(decodeURIComponent(id));
+        } catch {
+          data.setSelectedTaskId(null);
+        }
+      }
+      if (currentView() === "library") window.scrollTo(0, 0);
     };
     changed();
     window.addEventListener("hashchange", changed);
@@ -58,7 +62,8 @@ export function Workspace({
   }
   function open(id: string) {
     data.setSelectedTaskId(id);
-    go("package");
+    setView("package");
+    window.scrollTo(0, 0);
     window.location.hash = `package/${encodeURIComponent(id)}`;
   }
   function created(task: StudyTask) {
@@ -73,92 +78,117 @@ export function Workspace({
     onOpen: open,
     onDelete: data.handleDeleteTask,
   };
-  const title =
-    view === "studio"
-      ? `Make room for your next idea, ${user.name.split(" ")[0]}.`
-      : view === "library"
-        ? "Everything you’re learning."
-        : view === "courses"
-          ? "A place for every subject."
-          : "Time to make it stick.";
+  function create() {
+    go("create");
+    requestAnimationFrame(() =>
+      document.getElementById("package-title")?.focus({ preventScroll: true }),
+    );
+  }
+  function search() {
+    go("library");
+    requestAnimationFrame(() =>
+      document
+        .querySelector<HTMLInputElement>(".library-search input")
+        ?.focus(),
+    );
+  }
+  const initials = user.name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part.charAt(0))
+    .join("")
+    .toUpperCase();
   return (
     <div className="study-console">
-      <a className="skip-link" href="#workspace">
+      <a
+        className="skip-link"
+        href="#workspace"
+        onClick={(e) => {
+          e.preventDefault();
+          document.getElementById("workspace")?.focus();
+        }}
+      >
         Skip to workspace
       </a>
-      <aside className="console-rail">
+      <header className="studio-mast">
         <Brand onClick={() => go("studio")} />
-        <span className="console-label rail-label">WORKSPACE / 01</span>
         <nav aria-label="Workspace navigation">
-          {views.map(({ id, label, icon: Icon }) => (
+          {views.map(({ id, label }) => (
             <button
               key={id}
               aria-current={view === id ? "page" : undefined}
               onClick={() => go(id)}
             >
-              <Icon size={19} />
               {label}
-              {id === "library" && <span>{data.tasks.length}</span>}
             </button>
           ))}
         </nav>
-        <button className="console-create" onClick={() => go("studio")}>
-          <Plus size={18} /> Create a package
-        </button>
-        <div className="rail-bottom">
-          <span className="account-avatar">
-            {user.name.slice(0, 1).toUpperCase()}
+        <div className="studio-tools">
+          <button
+            className="console-icon"
+            aria-label="Search packages"
+            title="Search packages"
+            onClick={search}
+          >
+            <Search size={19} />
+          </button>
+          <button
+            className="console-icon"
+            aria-label="New package"
+            title="Create a package"
+            onClick={create}
+          >
+            <Plus size={21} />
+          </button>
+          <span
+            className="account-avatar"
+            title={user.name}
+            aria-label={user.name}
+            role="img"
+          >
+            {initials}
           </span>
-          <div>
-            <strong>{user.name}</strong>
-            <span>Personal workspace</span>
-          </div>
           <button
             className="console-icon"
             aria-label="Sign out"
+            title="Sign out"
             onClick={onLogout}
           >
-            <LogOut size={18} />
+            <LogOut size={17} />
           </button>
         </div>
-      </aside>
+      </header>
       <main className="console-main" id="workspace" tabIndex={-1}>
-        <header className="console-top">
-          <span>
-            Workspace <span>/</span>{" "}
-            {view === "package"
-              ? "Study package"
-              : views.find((item) => item.id === view)?.label}
-          </span>
-          <span className="console-label">CLOUD STUDY AGENT</span>
-        </header>
-        <section className="console-intro">
-          <div>
-            <span className="console-label">
-              <span className="console-dot" /> YOUR LEARNING, CONNECTED
-            </span>
-            <h1>{title}</h1>
-            <p>
-              {view === "studio"
-                ? "Bring your material. Leave with a clearer path through it."
-                : view === "library"
-                  ? "Pick up a saved package and keep moving forward."
-                  : view === "courses"
-                    ? "Keep related materials together, from the first lecture to the final exam."
-                    : "Review the ideas, test your recall, and plan your next session."}
-            </p>
-          </div>
-          <div className="console-index" aria-hidden="true">
-            {view === "studio"
-              ? "01"
-              : view === "library"
-                ? "02"
-                : view === "courses"
-                  ? "03"
-                  : "04"}
-            <span>STUDY / SPACE</span>
-          </div>
-        </section>
+        {view !== "studio" && (
+          <section className="console-intro">
+            <h1>
+              {view === "create" ? (
+                <>
+                  Create a <em>package</em>
+                </>
+              ) : view === "library" ? (
+                <>
+                  My <em>library</em>
+                </>
+              ) : view === "courses" ? (
+                <>
+                  My <em>courses</em>
+                </>
+              ) : (
+                <>
+                  Study <em>package</em>
+                </>
+              )}
+            </h1>
+            {view === "library" && (
+              <button className="console-create" onClick={create}>
+                <Plus size={17} />
+                Create a package
+              </button>
+            )}
+          </section>
+        )}
         {data.error && (
           <div className="console-error" role="alert">
             <span>{data.error}</span>
@@ -171,22 +201,16 @@ export function Workspace({
             </button>
           </div>
         )}
-        <div hidden={view !== "studio"}>
-          <div className="console-metrics">
-            {[
-              ["Saved packages", data.tasks.length],
-              ["Ready to study", data.completedCount],
-              ["In progress", data.activeTasks.length],
-            ].map(([label, value]) => (
-              <div key={label}>
-                <span>{label}</span>
-                <strong>
-                  {data.isLoading ? "—" : String(value).padStart(2, "0")}
-                </strong>
-              </div>
-            ))}
-          </div>
-          {view === "studio" && <RecentPractice />}
+        <div hidden={view !== "studio" && view !== "create"}>
+          {view === "studio" && (
+            <RecentPractice
+              name={user.name.split(" ")[0]}
+              courses={data.courses}
+              tasks={data.tasks}
+              loading={data.isLoading}
+              onCreate={create}
+            />
+          )}
           <div className="studio-layout">
             <StudyComposer
               courses={data.courses}
@@ -195,39 +219,26 @@ export function Workspace({
               onTaskCreated={created}
             />
             <aside className="studio-companion">
-              <div className="workflow-visual">
-                <span className="console-label">
-                  FROM SOURCE TO UNDERSTANDING
-                </span>
-                <div className="workflow-source">
-                  <BookOpen size={32} />
-                  <span>Your course material</span>
+              {data.tasks.length > 0 && (
+                <div className="console-metrics">
+                  {[
+                    ["Saved packages", data.tasks.length],
+                    ["Ready to study", data.completedCount],
+                    ["In progress", data.activeTasks.length],
+                  ].map(([label, value]) => (
+                    <div key={label}>
+                      <span>{label}</span>
+                      <strong>
+                        {data.isLoading ? "—" : String(value).padStart(2, "0")}
+                      </strong>
+                    </div>
+                  ))}
                 </div>
-                <div className="workflow-line" />
-                <div className="workflow-core">
-                  <Sparkles size={28} />
-                  <span>Study agent</span>
-                </div>
-                <div className="workflow-outputs">
-                  <span>
-                    01
-                    <br />
-                    <strong>Summarize</strong>
-                  </span>
-                  <span>
-                    02
-                    <br />
-                    <strong>Practice</strong>
-                  </span>
-                  <span>
-                    03
-                    <br />
-                    <strong>Plan</strong>
-                  </span>
-                </div>
-              </div>
+              )}
               <div className="recent-heading">
-                <h2>Pick up where you left off</h2>
+                <h2>
+                  {data.tasks.length ? "Recent packages" : "Your library"}
+                </h2>
                 <button
                   className="console-icon"
                   aria-label="View all packages"
@@ -297,7 +308,7 @@ export function Workspace({
                     <button
                       onClick={() => {
                         data.setCourseId(course.id);
-                        go("studio");
+                        create();
                       }}
                     >
                       Create a package <ArrowRight size={18} />
@@ -314,7 +325,7 @@ export function Workspace({
               ← Back to library
             </button>
             <TaskResult task={data.selectedTask} isLoading={data.isLoading} />
-            <button className="reader-back" onClick={() => go("studio")}>
+            <button className="reader-back" onClick={create}>
               Create another package <ArrowRight size={17} />
             </button>
           </div>

@@ -54,7 +54,7 @@ export function CloudJourney({ onStart }: { onStart: () => void }) {
     };
   }, []);
   const value = manual ?? progress;
-  const stage = value < 0.34 ? 0 : value < 0.8 ? 1 : 2;
+  const stage = value < 0.35 ? 0 : value < 0.85 ? 1 : 2;
   return (
     <section
       className="cloud-journey"
@@ -66,9 +66,9 @@ export function CloudJourney({ onStart }: { onStart: () => void }) {
         <div className="wrap">
           <div className="journey-heading">
             <h2 id="journey-title">
-              A little input.
+              From your notes
               <br />
-              <span>A whole new way in.</span>
+              <span>to your library.</span>
             </h2>
             <p>
               Follow your material from the first upload to your next study

@@ -239,6 +239,14 @@ try {
     await page.locator("#package-title").inputValue(),
     "Persistent draft",
   );
+  // Switching source modes must not let the sample erase existing notes.
+  await page.getByText("Paste text", {exact:true}).click();
+  await page.locator("#material").fill("Personal study notes");
+  await page.getByText("Upload a file", {exact:true}).click();
+  assert.equal(await page.locator(".sample-button").count(),0);
+  await page.getByText("Paste text", {exact:true}).click();
+  assert.equal(await page.locator("#material").inputValue(),"Personal study notes");
+  await page.locator("#material").clear();
   await page.getByRole("button", { name: /Try sample material/ }).click();
   await page.getByRole("button", { name: /Generate study package/ }).click();
   await page.getByText("Background agent active", { exact: true }).waitFor();

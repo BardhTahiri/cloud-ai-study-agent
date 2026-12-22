@@ -1,12 +1,20 @@
 import os
+from tempfile import TemporaryDirectory
 
-os.environ["DATABASE_URL"] = "sqlite:///./storage/test_cloud_ai_study_agent.db"
+import pytest
+
+_sandbox = TemporaryDirectory(prefix="study-tests-")
+os.environ["DATABASE_URL"] = f"sqlite:///{_sandbox.name}/study.db"
 os.environ["TASK_QUEUE_MODE"] = "local"
 os.environ["LLM_BASE_URL"] = ""
 os.environ["MATERIAL_CONTAINER_SAS"] = ""
 
 
-import pytest
+def pytest_sessionfinish(session, exitstatus):
+    from backend.app.db.session import engine
+
+    engine.dispose()
+    _sandbox.cleanup()
 
 
 @pytest.fixture(autouse=True)
